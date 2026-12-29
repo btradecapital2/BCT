@@ -97,35 +97,3 @@ FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCA
 
 ALTER TABLE "UserStorageDocument" ENABLE ROW LEVEL SECURITY;
 REVOKE ALL PRIVILEGES ON TABLE "UserStorageDocument" FROM anon, authenticated;
-
-ALTER TABLE storage.objects ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY btradecapital_managed_storage_server_access
-ON storage.objects
-AS RESTRICTIVE
-FOR ALL
-TO anon, authenticated
-USING (
-    bucket_id NOT IN (
-        'avatars',
-        'admin-avatars',
-        'kyc-documents',
-        'user-documents',
-        'company-documents',
-        'transaction-receipts',
-        'platform-assets',
-        'contracts'
-    )
-)
-WITH CHECK (
-    bucket_id NOT IN (
-        'avatars',
-        'admin-avatars',
-        'kyc-documents',
-        'user-documents',
-        'company-documents',
-        'transaction-receipts',
-        'platform-assets',
-        'contracts'
-    )
-);

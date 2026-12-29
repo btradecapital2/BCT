@@ -11,7 +11,8 @@ BEGIN
         LEFT JOIN storage.buckets bucket ON bucket.id = expected.id
         WHERE bucket.id IS NULL
            OR bucket.public IS DISTINCT FROM FALSE
-           OR bucket.file_size_limit IS DISTINCT FROM expected.file_size_limit
+           OR bucket.file_size_limit IS NULL
+           OR bucket.file_size_limit < expected.file_size_limit
     ) THEN
         RAISE EXCEPTION 'Expected private Aurevia Storage buckets and configured size limits are required before applying policies.';
     END IF;

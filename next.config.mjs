@@ -24,7 +24,7 @@ const nextConfig={
 	experimental:{
 		agentUpgrade:'security',
 		cpus:1,
-		webpackBuildWorker:false,
+		webpackBuildWorker:true,
 		webpackMemoryOptimizations:true,
 	},
 	...(remotePatterns.length||isolatedE2e?{images:{...remotePatterns.length?{remotePatterns}:{},...(isolatedE2e?{unoptimized:true}:{})}}:{}),

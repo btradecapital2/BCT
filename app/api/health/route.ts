@@ -12,7 +12,7 @@ export async function GET(){
 				timeout=setTimeout(()=>reject(new Error('DATABASE_HEALTH_TIMEOUT')),DATABASE_HEALTH_TIMEOUT_MS);
 			}),
 		]);
-		return NextResponse.json({ok:true,service:'aurevia-exchange',database:'ok',responseTimeMs:Math.round(performance.now()-startedAt),timestamp:new Date().toISOString()});
+		return NextResponse.json({ok:true,service:'btradecapital',database:'ok',responseTimeMs:Math.round(performance.now()-startedAt),timestamp:new Date().toISOString()});
 	}catch(error){
 		const timedOut=error instanceof Error&&error.message==='DATABASE_HEALTH_TIMEOUT';
 		console.error('[health] Database connectivity check failed.',{

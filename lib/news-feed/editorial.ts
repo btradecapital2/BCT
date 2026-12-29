@@ -4,7 +4,7 @@ import {broadcastMediaSource} from '@/lib/broadcast-policy';
 export function validateEditorialUrl(value:string){
 	if(value.startsWith('/')&&!value.includes('\\')&&!value.includes('..')){
 		try{
-			const url=new URL(value,'https://aurevia.local');
+			const url=new URL(value,'https://btradecapital.local');
 			if(!/\.(mp4|webm|ogg|m3u8)$/i.test(url.pathname))throw new Error('INVALID_EDITORIAL_URL');
 			return url.pathname;
 		}catch{throw new Error('INVALID_EDITORIAL_URL')}

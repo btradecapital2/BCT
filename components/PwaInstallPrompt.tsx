@@ -30,14 +30,14 @@ export default function PwaInstallPrompt(){
 					void serviceWorkers.ready.then(readyRegistration=>{
 						const resourceUrls=performance.getEntriesByType('resource').flatMap(resource=>{
 							const url=new URL(resource.name,window.location.href);
-							const publicAsset=url.pathname==='/aurevia-logo.png'||url.pathname.startsWith('/icons/')
+							const publicAsset=url.pathname==='/btradecapital-logo.png'||url.pathname.startsWith('/icons/')
 								||url.pathname.startsWith('/images/')||url.pathname.startsWith('/fonts/')
 								||url.pathname.startsWith('/_next/static/');
 							return url.origin===window.location.origin&&publicAsset
 								&&/\.(?:css|woff2?|ttf|otf|eot|png|jpe?g|webp|svg|ico|js)$/.test(url.pathname)?[url.href]:[];
 						});
 						const urls=Array.from(new Set(resourceUrls)).slice(0,100);
-						if(urls.length)readyRegistration.active?.postMessage({type:'AUREVIA_CACHE_ASSETS',urls});
+						if(urls.length)readyRegistration.active?.postMessage({type:'BTRADECAPITAL_CACHE_ASSETS',urls});
 					}).catch(error=>{
 						console.error('Unable to warm BtradeCapital static assets for offline use.',error);
 					});

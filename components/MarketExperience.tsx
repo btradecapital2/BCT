@@ -12,11 +12,12 @@ import {fetchWithTimeout} from '@/lib/client-fetch';
 import {MARKET_UI_REFRESH_INTERVAL_MS,getMarketAssetForTradingSymbol,isExternalMarketDataSource,type MarketCandle,type MarketQuote,type TimeframeId} from '@/lib/live-market';
 import {applyMarketWatchlistSnapshot,getLegacyMarketWatchlistSnapshot,getMarketWatchlistSnapshot,mergeMarketWatchlistSnapshots,normalizeMarketWatchlistSnapshot,setMarketWatchlistUserScope,type MarketWatchlistSnapshot} from '@/lib/market-watchlists';
 
-type Instrument={id:string;symbol:string;name:string;baseAsset:string;quoteAsset:string;price:string|number|null;change?:number;source:string;dataMode:'LIVE'|'UNAVAILABLE';marketStatus:string;isStale:boolean;lastUpdatedAt:string|null};
+type Instrument={id:string;symbol:string;name:string;baseAsset:string;quoteAsset:string;price:string|number|null;change?:number;changePercent?:number;bid?:number|null;ask?:number|null;category?:'INDEX'|'STOCK'|'FOREX'|'CRYPTO'|'METAL'|'COMMODITY';source:string;dataMode:'LIVE'|'DELAYED'|'UNAVAILABLE';marketStatus:string;isStale:boolean;lastUpdatedAt:string|null;statusReason?:string};
 type ActivityItem={id:string;instrument:string;symbol?:string;side:'BUY'|'SELL';quantity:string|number;price:string|number;timestamp:string;createdAt?:string;accountMode:'DEMO'|'REAL';status:string};
 type Connection='connecting'|'polling'|'offline';
 type MarketHistory={candles:MarketCandle[];timeframe:TimeframeId;interval:string;source:string;isStale?:boolean;staleReason?:string};
 const marketExperienceWatchlistId='market-experience';
+const marketPageSize=12;
 type WatchlistSync={userId:string;revision:number;ready:boolean;lastSaved:string};
 
 function marketWatchlistStorageKey(userId?:string|null){
@@ -70,12 +71,29 @@ export default function MarketExperience(){
 	const [loading,setLoading]=useState(true);
 	const [error,setError]=useState('');
 	const [retryCount,setRetryCount]=useState(0);
+	const [marketSearch,setMarketSearch]=useState('');
+	const [marketCategory,setMarketCategory]=useState('ALL');
+	const [marketPage,setMarketPage]=useState(1);
 	const selected=markets.find(item=>item.id===selectedId)||markets[0];
 	const chartAssetId=getMarketAssetForTradingSymbol(selected?.symbol||'')?.id||(!selected?'BTC':undefined);
 	const isReal=accountMode==='REAL';
 	const isDemo=accountMode==='DEMO';
 	const sortedActivity=useMemo(()=>activity.slice(0,30),[activity]);
 	const watchedMarkets=markets.filter(item=>watchlistIds.includes(item.id));
+	const marketCategories=[...new Set(markets.map(item=>item.category).filter((category):category is NonNullable<Instrument['category']>=>!!category))].sort();
+	const filteredMarkets=useMemo(()=>{
+		const query=marketSearch.trim().toLowerCase();
+		return markets.filter(item=>{
+			const matchesCategory=marketCategory==='ALL'||item.category===marketCategory;
+			const matchesQuery=!query||item.name.toLowerCase().includes(query)||item.symbol.toLowerCase().includes(query)||item.baseAsset.toLowerCase().includes(query);
+			return matchesCategory&&matchesQuery;
+	});
+	},[markets,marketCategory,marketSearch]);
+	const marketPageCount=Math.max(1,Math.ceil(filteredMarkets.length/marketPageSize));
+	const paginatedMarkets=filteredMarkets.slice((marketPage-1)*marketPageSize,marketPage*marketPageSize);
+
+	useEffect(()=>setMarketPage(1),[marketSearch,marketCategory]);
+	useEffect(()=>setMarketPage(current=>Math.min(current,marketPageCount)),[marketPageCount]);
 
 	useEffect(()=>{
 		if(!chartAssetId){setChartHistory(null);setChartLoading(false);setChartError('');return}
@@ -279,8 +297,17 @@ export default function MarketExperience(){
 	return <><Nav/><main className="account-page market-page">
 		<header className="account-heading"><div><span className="account-kicker">{translate('marketHeader')}</span><h1>{translate('marketTitle')}</h1></div><div className="market-heading-status"><span className={`status-pill ${isReal?'mode-real':isDemo?'mode-demo':''}`}>{isReal?translate('realAccount'):isDemo?translate('demoAccount'):'PUBLIC MARKET VIEW'}</span><span className={`market-connection is-${connection}`}><i/>{connection==='polling'?'Refreshing':connection==='connecting'?translate('connecting'):translate('offlineRefreshing')}</span></div></header>
 		{error&&<div className="account-callout market-error" role="alert"><span>{error}</span><button type="button" className="text-link" disabled={loading} aria-busy={loading} onClick={()=>{setError('');setLoading(true);setRetryCount(value=>value+1)}}><RefreshCw size={14}/> {loading?translate('marketRefreshing'):translate('marketRetry')}</button></div>}
-		<section className="account-panel card p-5"><div className="account-panel-title"><div><h2>{translate('marketOverview')}</h2><p className="account-panel-subtitle">{translate('enabledInstruments')}</p></div><span className="status-pill">{markets[0]?.marketStatus==='SIMULATED'?`S2 · ${isDemo?'DEMO':'INDICATIVE'}`:markets[0]?.marketStatus||translate('marketStatusUnavailable')}</span></div>
-			{loading&&!markets.length?<div className="account-empty"><AureviaLoading variant="inline" label={translate('loadingCurrentInstruments')}/></div>:markets.length?<div className="market-instrument-grid">{markets.map(instrument=><button type="button" key={instrument.id} className={`market-instrument ${selected?.id===instrument.id?'is-selected':''}`} aria-pressed={selected?.id===instrument.id} onClick={()=>setSelectedId(instrument.id)}><span>{instrument.symbol}</span><b>{instrument.price===null?'—':Number(instrument.price).toLocaleString(undefined,{maximumFractionDigits:6})}</b><small>{instrument.name}</small><em>{instrument.dataMode==='UNAVAILABLE'?'Quote unavailable':instrument.isStale?'Delayed market quote':'External market quote'}</em></button>)}</div>:<div className="account-empty">{translate('noInstrumentsAvailable')}</div>}
+		<section className="account-panel card p-5"><div className="account-panel-title"><div><h2>{translate('marketOverview')}</h2><p className="account-panel-subtitle">{markets.length} supported instruments · search and filter the complete provider universe</p></div><span className="status-pill">{markets[0]?.marketStatus==='SIMULATED'?`S2 · ${isDemo?'DEMO':'INDICATIVE'}`:markets[0]?.marketStatus||translate('marketStatusUnavailable')}</span></div>
+			<div className="market-catalogue-controls">
+				<label><span>Search markets</span><input className="input" type="search" value={marketSearch} onChange={event=>setMarketSearch(event.target.value)} placeholder="Name or symbol"/></label>
+				<label><span>Asset category</span><select className="input" value={marketCategory} onChange={event=>setMarketCategory(event.target.value)}><option value="ALL">All categories</option>{marketCategories.map(category=><option key={category} value={category}>{category}</option>)}</select></label>
+			</div>
+			{loading&&!markets.length?<div className="account-empty"><AureviaLoading variant="inline" label={translate('loadingCurrentInstruments')}/></div>:filteredMarkets.length?<><div className="market-instrument-grid">{paginatedMarkets.map(instrument=>{
+				const status=instrument.dataMode==='LIVE'?'LIVE':instrument.dataMode==='DELAYED'||instrument.isStale?'DELAYED / STALE':'UNAVAILABLE';
+				const movement=instrument.changePercent===undefined?'—':`${instrument.changePercent>=0?'+':''}${instrument.changePercent.toFixed(2)}%`;
+				const updated=instrument.lastUpdatedAt?new Date(instrument.lastUpdatedAt).toLocaleString():'Never';
+				return <button type="button" key={instrument.id} className={`market-instrument ${selected?.id===instrument.id?'is-selected':''}`} aria-pressed={selected?.id===instrument.id} onClick={()=>setSelectedId(instrument.id)}><span>{instrument.symbol}</span><b>{instrument.price===null?'—':Number(instrument.price).toLocaleString(undefined,{maximumFractionDigits:6})}</b><small>{instrument.name}</small><em>{instrument.category||'UNCLASSIFIED'} · {movement} · {status}</em><span className="market-instrument-detail">{instrument.bid!=null&&instrument.ask!=null?`Bid ${Number(instrument.bid).toLocaleString()} · Ask ${Number(instrument.ask).toLocaleString()}`:instrument.statusReason||instrument.marketStatus} · Updated {updated}</span></button>;
+			})}</div><div className="market-catalogue-pagination"><button type="button" className="btn min-h-11" disabled={marketPage===1} onClick={()=>setMarketPage(page=>Math.max(1,page-1))}>Previous</button><span>Page {marketPage} of {marketPageCount} · {filteredMarkets.length} assets</span><button type="button" className="btn min-h-11" disabled={marketPage===marketPageCount} onClick={()=>setMarketPage(page=>Math.min(marketPageCount,page+1))}>Next</button></div></>:<div className="account-empty">No instruments match this search and category.</div>}
 		</section>
 		{watchlistSyncError&&<p role="alert" className="account-panel card p-4 mt-4">{watchlistSyncError}</p>}
 		{watchedMarkets.length>0&&<section className="account-panel card p-5 mt-4"><div className="account-panel-title"><div><h2>{translate('watchlistTitle')}</h2><p className="account-panel-subtitle">{translate('savedOnDevice')}</p></div></div><div className="market-instrument-grid">{watchedMarkets.map(instrument=><button type="button" key={instrument.id} className="market-instrument" onClick={()=>setSelectedId(instrument.id)}><span>{instrument.symbol}</span><b>{instrument.price===null?'—':Number(instrument.price).toLocaleString(undefined,{maximumFractionDigits:6})}</b><small>{instrument.name}</small></button>)}</div></section>}

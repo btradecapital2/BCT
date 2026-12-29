@@ -1,13 +1,14 @@
 'use strict';
 
-const CACHE_NAME='aurevia-static-v7';
-const CACHE_PREFIX='aurevia-static-';
-const APP_SHELL=['/offline.html','/manifest.webmanifest','/aurevia-logo.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png'];
+const CACHE_NAME='btc-static-v1';
+const CACHE_PREFIX='btc-static-';
+const LEGACY_CACHE_PREFIX='aurevia-static-';
+const APP_SHELL=['/offline.html','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png'];
 const PUBLIC_PAGES=new Set(['/about','/education']);
 const fallback={title:'BtradeCapital',body:'There is a new update to your account.',url:'/dashboard'};
 
 function isSafeStaticAsset(url){
-	if(url.pathname==='/manifest.webmanifest'||url.pathname==='/aurevia-logo.png')return true;
+	if(url.pathname==='/manifest.webmanifest')return true;
 	if(url.pathname.startsWith('/icons/'))return /\.(?:png|svg|webp|ico)$/.test(url.pathname);
 	return (url.pathname.startsWith('/_next/static/')||url.pathname.startsWith('/images/')||url.pathname.startsWith('/fonts/'))
 		&&/\.(?:css|woff2?|ttf|otf|eot|png|jpe?g|webp|svg|ico|js)$/.test(url.pathname);
@@ -23,17 +24,17 @@ self.addEventListener('install',event=>{
 self.addEventListener('activate',event=>{
 	event.waitUntil((async()=>{
 		const keys=await caches.keys();
-		await Promise.all(keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE_NAME).map(key=>caches.delete(key)));
+		await Promise.all(keys.filter(key=>(key.startsWith(CACHE_PREFIX)||key.startsWith(LEGACY_CACHE_PREFIX))&&key!==CACHE_NAME).map(key=>caches.delete(key)));
 		await self.clients.claim();
 	})());
 });
 
 self.addEventListener('message',event=>{
-	if(event.data?.type==='AUREVIA_SKIP_WAITING'){
+	if(event.data?.type==='BTRADECAPITAL_SKIP_WAITING'){
 		event.waitUntil(self.skipWaiting());
 		return;
 	}
-	if(event.data?.type==='AUREVIA_CACHE_ASSETS'&&Array.isArray(event.data.urls)){
+	if(event.data?.type==='BTRADECAPITAL_CACHE_ASSETS'&&Array.isArray(event.data.urls)){
 		event.waitUntil((async()=>{
 			const cache=await caches.open(CACHE_NAME);
 			const urls=event.data.urls.slice(0,100);
@@ -132,8 +133,8 @@ self.addEventListener('push',event=>{
 	}
 	event.waitUntil(self.registration.showNotification(payload.title,{
 		body:payload.body,
-		icon:'/aurevia-logo.png',
-		badge:'/aurevia-logo.png',
+		icon:'/icons/icon-192.png',
+		badge:'/icons/icon-192.png',
 		tag:payload.tag,
 		renotify:false,
 		data:{url:payload.url},

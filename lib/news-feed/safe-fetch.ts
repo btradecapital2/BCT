@@ -48,7 +48,7 @@ export async function safeFetchText(rawUrl:string,options?:{headers?:Record<stri
 				redirect:'manual',
 				signal:controller.signal,
 				headers:{
-					'user-agent':'AureviaNewsBot/1.0 (+https://aurevia.local; news-feed)',
+					'user-agent':'BtradeCapitalNewsBot/1.0 (+https://btradecapital.local; news-feed)',
 					accept:'application/rss+xml, application/atom+xml, application/xml, text/xml, application/json, text/plain;q=0.9,*/*;q=0.8',
 					...(options?.headers||{}),
 				},

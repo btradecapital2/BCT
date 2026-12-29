@@ -1,5 +1,6 @@
 import {MARKET_ASSETS,type LiveMarketAsset} from '@/lib/live-market';
 import {normalizeTwelveDataWebSocketUrl} from '@/lib/config/env';
+import {isExternalMarketDataDisabledForE2E} from '@/lib/test-isolation';
 
 const heartbeatIntervalMs=10_000;
 const maximumReconnectDelayMs=60_000;
@@ -87,7 +88,8 @@ export function getLatestTwelveDataPrice(asset:LiveMarketAsset){
 }
 
 export function startTwelveDataPriceStream({apiKey,webSocketUrl,onPrice,createSocket}:StreamOptions){
-	if(!apiKey.trim()||process.env.AUREVIA_E2E_DISABLE_EXTERNAL_MARKET_DATA==='1')return ()=>{};
+	const externalMarketDataDisabled=isExternalMarketDataDisabledForE2E();
+	if(!apiKey.trim()||externalMarketDataDisabled)return ()=>{};
 	const safeWebSocketUrl=normalizeTwelveDataWebSocketUrl(webSocketUrl);
 	if(!safeWebSocketUrl){
 		console.warn('[market-data] Twelve Data WebSocket endpoint is invalid.',{errorCode:'INVALID_WEBSOCKET_ENDPOINT'});

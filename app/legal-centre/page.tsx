@@ -28,7 +28,7 @@ export default function LegalCentrePage(){
 	},[]);
 
 	return <><Nav/><main className="account-page">
-		<header className="account-heading"><div><span className="account-kicker">AUREVIA EXCHANGE</span><h1>Legal Centre</h1></div></header>
+		<header className="account-heading"><div><span className="account-kicker">BtradeCapital</span><h1>Legal Centre</h1></div></header>
 		{error&&<p className="account-callout" role="alert">{error}</p>}
 		{!data&&!error&&<p className="account-empty" role="status">Loading legal documents…</p>}
 		{data&&<>

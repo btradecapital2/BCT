@@ -225,7 +225,7 @@ export default function ReceiptGenerator({receipt}:{receipt:ReceiptData}){
 			<div className="receipt-frame">
 				<header className="receipt-brand-header">
 					<div className="receipt-brand">
-						<Image src="/aurevia-logo.png" alt="" width={58} height={58} className="receipt-brand-emblem"/>
+						<Image src="/btradecapital-logo.png" alt="" width={58} height={58} className="receipt-brand-emblem"/>
 						<div className="receipt-brand-copy"><b>BTRADECAPITAL</b><strong>DEMO TRADING</strong><small>VIRTUAL FUNDS · PRACTICE SAFELY · TRADE SMART</small></div>
 					</div>
 					<div className="receipt-header-document"><span>OFFICIAL RECEIPT</span><strong>TRANSACTION<br/>CONFIRMATION</strong><div><small>RECEIPT NUMBER</small><b>{currentReceipt.reference||currentReceipt.id}</b></div></div>
@@ -248,8 +248,8 @@ export default function ReceiptGenerator({receipt}:{receipt:ReceiptData}){
 					<div className="receipt-security"><ShieldCheck size={19}/><div><strong>Secure · Encrypted · Trusted</strong><small>Your transaction details are presented from the authorized account record. Keep this receipt private.</small></div></div>
 				</section>
 				<footer className="receipt-footer">
-					<div className="receipt-seal" aria-label="BtradeCapital seal"><Image src="/aurevia-logo.png" alt="" width={44} height={44}/><span>BTRADE<br/>CAPITAL</span></div>
-					<small>{currentReceipt.accountMode==='REAL'?'Real · INTERNAL LEDGER RECORD':currentReceipt.accountMode==='DEMO'?'Demo VIRTUAL ACCOUNT RECORD':'AUREVIA ACCOUNT RECORD'}</small>
+					<div className="receipt-seal" aria-label="BtradeCapital seal"><Image src="/btradecapital-logo.png" alt="" width={44} height={44}/><span>BTRADE<br/>CAPITAL</span></div>
+					<small>{currentReceipt.accountMode==='REAL'?'Real · INTERNAL LEDGER RECORD':currentReceipt.accountMode==='DEMO'?'Demo VIRTUAL ACCOUNT RECORD':'BTRADECAPITAL ACCOUNT RECORD'}</small>
 				</footer>
 			</div>
 		</article>

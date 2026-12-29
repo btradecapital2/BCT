@@ -68,9 +68,9 @@ export default function HomePage(){
 		['06',translate('managePositions'),translate('managePositions')],
 	];
 	const assetClasses=[
-		{name:'Forex',status:translate('availableInDemo'),copy:translate('forexDescription'),icon:Globe2,available:true},
-		{name:'Crypto trading',status:translate('availableInDemo'),copy:translate('cryptoDescription'),icon:Activity,available:true},
-		{name:'Stock trading',status:translate('availableInDemo'),copy:translate('stocksDescription'),icon:Landmark,available:true},
+		{name:'Forex',status:'DEMO',copy:translate('forexDescription'),icon:Globe2,available:true},
+		{name:'Crypto trading',status:'DEMO',copy:translate('cryptoDescription'),icon:Activity,available:true},
+		{name:'Stock trading',status:'DEMO',copy:translate('stocksDescription'),icon:Landmark,available:true},
 		{name:'ETFs',status:translate('comingSoon'),copy:translate('etfsDescription'),icon:WalletCards},
 		{name:'Indices',status:translate('comingSoon'),copy:translate('indicesDescription'),icon:ArrowUpRight},
 		{name:'Commodities',status:translate('comingSoon'),copy:translate('commoditiesDescription'),icon:CircleHelp},
@@ -90,7 +90,7 @@ export default function HomePage(){
 				<div className="home-hero-grid" aria-hidden="true"/>
 				<div className="home-hero-copy">
 					<div className="home-kicker"><span/> {translate('homeHeroKicker')}</div>
-					<Link href="/" className="home-brand-lockup"><Image className="brand-logo-image" src="/aurevia-logo.png" alt="" width={46} height={46} priority/><span className="brand-copy"><strong>BtradeCapital</strong><small>EXCHANGE</small></span></Link>
+					<Link href="/" className="home-brand-lockup"><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="" width={46} height={46} priority/><span className="brand-copy"><strong>BtradeCapital</strong></span></Link>
 					<h1>{translate('homeHeroTitle')}<br/><em>{translate('homeHeroAccent')}</em></h1>
 					<div className="home-hero-actions"><HomeAccountActions variant="hero"/></div>
 				</div>
@@ -102,7 +102,7 @@ export default function HomePage(){
 				}} onPointerLeave={event=>{
 					event.currentTarget.style.setProperty('--pointer-x','0deg');
 					event.currentTarget.style.setProperty('--pointer-y','0deg');
-				}}><Image className="home-hero-art" src="/aurevia-hero.svg" alt="Abstract BtradeCapital global finance and secure digital banking ecosystem" width={900} height={620} priority/><div className="home-market-depth" aria-hidden="true"><HomeDepthScene/></div><HomeMarketPreview/><div className="hero-caption"><span>{translate('marketView')}</span></div></div>
+				}}><Image className="home-hero-art" src="/btradecapital-hero.svg" alt="Abstract BtradeCapital global finance and secure digital banking ecosystem" width={900} height={620} priority/><div className="home-market-depth" aria-hidden="true"><HomeDepthScene/></div><HomeMarketPreview/><div className="hero-caption"><span>{translate('marketView')}</span></div></div>
 				<a className="home-scroll-cue" href="#platform"><span>{translate('scrollToExplore')}</span><ChevronDown size={15}/></a>
 			</section>
 
@@ -127,7 +127,7 @@ export default function HomePage(){
 
 			<section className="preview-section" id="portfolio">
 				<div className="home-section preview-inner"><div className="section-heading"><div><p className="eyebrow">PORTFOLIO WORKSPACE</p><h2>Everything in view.<br/><em>Nothing assumed.</em></h2></div><p className="section-intro">Your signed-in workspace brings balances, positions, and market data together. Values come from your account, not a preview.</p></div>
-					<div className="dashboard-preview"><div className="preview-window"><div className="preview-window-bar"><span className="window-brand"><Image className="brand-logo-image" src="/aurevia-logo.png" alt="" width={25} height={25}/> BtradeCapital <b>Exchange</b></span><span className="preview-example">EXAMPLE LAYOUT</span><span className="preview-window-dots"><i/><i/><i/></span></div><div className="preview-body"><aside className="preview-rail"><span className="rail-logo">A</span><span className="rail-active"><Activity size={16}/></span><span><WalletCards size={16}/></span><span><ShieldCheck size={16}/></span></aside><div className="preview-main"><div className="preview-greeting"><div><small>PORTFOLIO OVERVIEW</small><h3>Account snapshot</h3></div><span>Example</span></div><div className="preview-metrics"><div><small>Portfolio value</small><b>Example</b><span>Actual account data appears after sign in</span></div><div><small>Available balance</small><b>—</b><span>From your account ledger</span></div><div><small>Open positions</small><b>—</b><span>Updated from your positions</span></div></div><div className="preview-chart"><div className="preview-chart-head"><span>Portfolio activity</span><span>EXAMPLE VIEW</span></div><div className="preview-chart-lines"><span/><span/><span/><div className="preview-chart-path" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></div></div><div className="preview-chart-axis"><span>Activity</span><span>Account values are not shown in this preview</span></div></div></div></div></div></div>
+					<div className="dashboard-preview"><div className="preview-window"><div className="preview-window-bar"><span className="window-brand"><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="" width={25} height={25}/> BtradeCapital</span><span className="preview-example">EXAMPLE LAYOUT</span><span className="preview-window-dots"><i/><i/><i/></span></div><div className="preview-body"><aside className="preview-rail"><span className="rail-logo">B</span><span className="rail-active"><Activity size={16}/></span><span><WalletCards size={16}/></span><span><ShieldCheck size={16}/></span></aside><div className="preview-main"><div className="preview-greeting"><div><small>PORTFOLIO OVERVIEW</small><h3>Account snapshot</h3></div><span>Example</span></div><div className="preview-metrics"><div><small>Portfolio value</small><b>Example</b><span>Actual account data appears after sign in</span></div><div><small>Available balance</small><b>—</b><span>From your account ledger</span></div><div><small>Open positions</small><b>—</b><span>Updated from your positions</span></div></div><div className="preview-chart"><div className="preview-chart-head"><span>Portfolio activity</span><span>EXAMPLE VIEW</span></div><div className="preview-chart-lines"><span/><span/><span/><div className="preview-chart-path" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/></div></div><div className="preview-chart-axis"><span>Activity</span><span>Account values are not shown in this preview</span></div></div></div></div></div></div>
 				</div>
 			</section>
 
@@ -146,12 +146,12 @@ export default function HomePage(){
 
 			<section className="home-section faq-section" id="faq"><div className="section-heading"><div><p className="eyebrow">GOOD TO KNOW</p><h2>Questions,<br/><em>answered clearly.</em></h2></div><p className="section-intro">A guide to the BtradeCapital demo environment.</p></div><div className="faq-list">{questions.map(([question,answer])=><details key={question}><summary>{question}<ChevronDown size={18}/></summary><p>{answer}</p></details>)}</div></section>
 
-			<section className="home-cta" id="support"><div><p className="eyebrow">AUREVIA EXCHANGE</p><h2>Explore the platform<br/><em>at your own pace.</em></h2><p>Choose an account type and open clearly labeled tools.</p></div><div className="home-cta-actions"><HomeAccountActions variant="cta"/></div></section>
+			<section className="home-cta" id="support"><div><p className="eyebrow">BtradeCapital</p><h2>Explore the platform<br/><em>at your own pace.</em></h2><p>Choose an account type and open clearly labeled tools.</p></div><div className="home-cta-actions"><HomeAccountActions variant="cta"/></div></section>
 		</main>
 		<Footer/>
 	</HomeMarketDataProvider>;
 }
 
 function Footer(){
-	return <footer className="home-footer"><div className="footer-main"><div className="footer-brand"><Link href="/" className="footer-logo"><Image className="brand-logo-image" src="/aurevia-logo.png" alt="" width={42} height={42}/><span className="brand-copy"><strong>BtradeCapital</strong><small>EXCHANGE</small></span></Link></div><div className="footer-column"><b>Platform</b><Link href="/dashboard">Dashboard</Link><Link href="/trade">Trading</Link><Link href="/wallet">Wallet</Link><Link href="/kyc">Verification</Link></div><div className="footer-column"><b>Explore</b><a href="#markets">Markets</a><Link href="/stories">Stories</Link><Link href="/client-stories">Client stories</Link><a href="#education">Education</a><a href="#news">Market information</a><a href="#faq">FAQs</a></div><div className="footer-column"><b>Information</b><Link href="/policies">Policies &amp; Conditions</Link><Link href="/risk-disclosure">Risk disclosure</Link><a href="#security">Security</a><Link href="/privacy">Privacy</Link><Link href="/support">Support</Link></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} BtradeCapital</span><span>BtradeCapital</span></div></footer>;
+	return <footer className="home-footer"><div className="footer-main"><div className="footer-brand"><Link href="/" className="footer-logo"><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="" width={42} height={42}/><span className="brand-copy"><strong>BtradeCapital</strong></span></Link></div><div className="footer-column"><b>Platform</b><Link href="/dashboard">Dashboard</Link><Link href="/trade">Trading</Link><Link href="/wallet">Wallet</Link><Link href="/kyc">Verification</Link></div><div className="footer-column"><b>Explore</b><a href="#markets">Markets</a><Link href="/stories">Stories</Link><Link href="/client-stories">Client stories</Link><a href="#education">Education</a><a href="#news">Market information</a><a href="#faq">FAQs</a></div><div className="footer-column"><b>Information</b><Link href="/policies">Policies &amp; Conditions</Link><Link href="/risk-disclosure">Risk disclosure</Link><a href="#security">Security</a><Link href="/privacy">Privacy</Link><Link href="/support">Support</Link></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} BtradeCapital</span><span>BtradeCapital</span></div></footer>;
 }

@@ -41,7 +41,7 @@ export default function CardsPage(){
 		<Nav/>
 		<main className="account-page digital-cards-page">
 			<header className="account-heading digital-cards-heading">
-				<div><span className="account-kicker">AUREVIA · CARD CENTER</span><h1>Digital cards</h1></div>
+				<div><span className="account-kicker">BTRADECAPITAL · CARD CENTER</span><h1>Digital cards</h1></div>
 				<Link href="/cards/apply" className="digital-cards-primary"><Plus size={16}/> Explore card designs</Link>
 			</header>
 

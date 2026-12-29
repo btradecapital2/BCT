@@ -38,7 +38,7 @@ export function initialChartLogicalRange(candleCount:number,chartWidth:number):C
 	return {from:Math.max(0,candleCount-visibleCount),to:candleCount-1+chartRightOffset};
 }
 
-export function chartPricePrecision(candles:ChartCandle[],assetType?:'INDEX'|'STOCK'|'FOREX'|'CRYPTO',referencePrice?:number){
+export function chartPricePrecision(candles:ChartCandle[],assetType?:'INDEX'|'STOCK'|'FOREX'|'CRYPTO'|'METAL'|'COMMODITY',referencePrice?:number){
 	const values=candles.flatMap(candle=>[candle.open,candle.high,candle.low,candle.close]);
 	if(typeof referencePrice==='number'&&Number.isFinite(referencePrice))values.push(referencePrice);
 	const observed=values.reduce((precision,value)=>Math.max(precision,decimalPlaces(value)),2);

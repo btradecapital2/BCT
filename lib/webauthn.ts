@@ -13,7 +13,7 @@ const rpId = (() => {
 })();
 
 export const WEBAUTHN_RP_ID = rpId;
-export const WEBAUTHN_RP_NAME = 'BtradeCapital Exchange';
+export const WEBAUTHN_RP_NAME = 'BtradeCapital';
 export const WEBAUTHN_ORIGIN = process.env.NEXTAUTH_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
 export const WEBAUTHN_CHALLENGE_TTL_MS = 5 * 60_000;
 

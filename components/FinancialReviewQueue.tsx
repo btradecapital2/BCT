@@ -55,7 +55,7 @@ export default function FinancialReviewQueue(){
 
 	const hasReviews=queue.deposits.length+queue.withdrawalApprovals.length+queue.withdrawalCompletions.length+queue.bankOperations.length+queue.cryptoDeposits.length>0;
 	return <main className="account-page admin-scope financial-review-page">
-		<header className="account-heading"><div><span className="account-kicker">AUREVIA · FINANCIAL CONTROLS</span><h1>Financial review</h1><p>The authorized ADMIN can complete any legacy staged actions here. New requests are reviewed directly without a second financial-approval account.</p></div><button className="btn bg-white/5" type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/>Refresh</button></header>
+		<header className="account-heading"><div><span className="account-kicker">BTRADECAPITAL · FINANCIAL CONTROLS</span><h1>Financial review</h1><p>The authorized ADMIN can complete any legacy staged actions here. New requests are reviewed directly without a second financial-approval account.</p></div><button className="btn bg-white/5" type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/>Refresh</button></header>
 		{error&&<p className="card mb-4 border border-loss/30 p-4 text-sm" role="alert">{error}</p>}
 		{notice&&<p className="card mb-4 border border-profit/30 p-4 text-sm text-profit" role="status">{notice}</p>}
 		{loading&&!hasReviews?<p className="card p-5 text-sm muted" role="status">Loading pending financial actions…</p>:!loading&&!error&&!hasReviews?<section className="card p-6 text-sm muted" role="status"><b className="text-base text-current">No pending financial actions</b><p className="mt-1">Legacy staged items requiring administrator action will appear here.</p></section>:hasReviews?<>

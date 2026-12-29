@@ -13,7 +13,7 @@ export default function RegisterError({error}:{error:Error&{digest?:string}}){
 
 	return <main className="flex min-h-screen items-center justify-center bg-black px-6">
 		<section className="card max-w-md p-7 text-center" aria-labelledby="register-error-title">
-			<div className="gold text-sm font-bold tracking-[.25em]">AUREVIA EXCHANGE</div>
+			<div className="gold text-sm font-bold tracking-[.25em]">BtradeCapital</div>
 			<h1 id="register-error-title" className="mt-3 text-2xl font-black">Registration page unavailable</h1>
 			<p className="mt-2 muted">The registration page could not load. If this happened after you submitted the form, try signing in before submitting again.</p>
 			<div className="mt-6 flex flex-wrap justify-center gap-3">

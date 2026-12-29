@@ -269,7 +269,7 @@ export default function Nav(){
  if(userMode&&data?.user)return <>
   <header className={`site-nav site-nav-authenticated site-nav-user-shell${homeRoute?' is-home-shell':''}`}>
   <div className="nav-inner">
-   <Link href="/" className="brand dashboard-home-logo" onClick={close} title="BtradeCapital home" aria-label="BtradeCapital home"><Image className="brand-logo-image" src="/aurevia-logo.png" alt="BtradeCapital" width={36} height={36}/></Link>
+   <Link href="/" className="brand dashboard-home-logo" onClick={close} title="BtradeCapital home" aria-label="BtradeCapital home"><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="BtradeCapital" width={36} height={36}/></Link>
    <div className="user-mode-control" role="group" aria-label={translate('accountMode')}>
     <button type="button" className="user-mode-demo" aria-pressed={data.user.accountMode==='DEMO'} disabled={modeBusy||loggingOut||data.user.accountMode==='DEMO'} onClick={()=>void changeMode('DEMO')}>Demo</button>
     <button type="button" className="user-mode-real" aria-pressed={data.user.accountMode==='REAL'} disabled={modeBusy||loggingOut||data.user.accountMode==='REAL'} onClick={()=>void changeMode('REAL')}>Real</button>
@@ -315,7 +315,7 @@ export default function Nav(){
   </section>
  </>;
  return <header className={`site-nav ${status==='authenticated'?'site-nav-authenticated':''} ${status==='authenticated'&&data?.user?.role==='ADMIN'?'site-nav-admin':''}`}><div className="nav-inner">
-   <Link href="/" className="brand" onClick={close}><Image className="brand-logo-image" src="/aurevia-logo.png" alt="BtradeCapital" width={38} height={38}/><span className="brand-copy"><strong>BtradeCapital</strong><small>DEMO TRADING</small></span></Link>
+   <Link href="/" className="brand" onClick={close}><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="BtradeCapital" width={38} height={38}/><span className="brand-copy"><strong>BtradeCapital</strong><small>DEMO TRADING</small></span></Link>
    {status==='unauthenticated'&&<nav className="public-primary-nav" aria-label="Website navigation">
     <Link href="/#platform" aria-current={homeRoute&&currentHash==='#platform'?'location':undefined}>Platform</Link>
     <Link href="/markets" prefetch={false} aria-current={pathname==='/markets'?'page':undefined}>Markets</Link>

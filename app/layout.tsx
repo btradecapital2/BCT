@@ -10,7 +10,6 @@ import './assistant.css';
 import './cinematic-interactions.css';
 import './registration.css';
 import './aurevia-loading.css';
-import './cinematic-intro.css';
 import './theme.css';
 import '@/styles/appearance-settings.css';
 import '@/styles/platform-upgrade.css';

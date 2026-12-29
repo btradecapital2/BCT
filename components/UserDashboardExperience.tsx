@@ -324,7 +324,7 @@ export default function UserDashboardExperience(){
 		finally{setSyncingAll(false)}
 	},[load]);
 	if(!overview||loading)return <><Nav/><DashboardSidebar name={session?.user?.name||session?.user?.email||''} tier={accountTier||''}/><main className={`user-dashboard-page user-dashboard-layout-standard${loading?' user-dashboard-page--loading':''}`} aria-busy={loading}>
-		<header className="user-dashboard-welcome"><div className="user-dashboard-welcome-copy"><ProfileAvatar className="user-dashboard-welcome-avatar" size={48} alt="Your profile picture"/><div><span className="user-dashboard-eyebrow">AUREVIA EXCHANGE · ACCOUNT OVERVIEW</span><h1>Welcome back, {firstName(session?.user?.name||null)}</h1><p>Account details are loading independently of market prices.</p></div></div><div className="user-dashboard-welcome-actions"><Link href="/wallet" className="dashboard-wallet-link"><WalletCards size={15}/>Wallet</Link></div></header>
+		<header className="user-dashboard-welcome"><div className="user-dashboard-welcome-copy"><ProfileAvatar className="user-dashboard-welcome-avatar" size={48} alt="Your profile picture"/><div><span className="user-dashboard-eyebrow">BtradeCapital · ACCOUNT OVERVIEW</span><h1>Welcome back, {firstName(session?.user?.name||null)}</h1><p>Account details are loading independently of market prices.</p></div></div><div className="user-dashboard-welcome-actions"><Link href="/wallet" className="dashboard-wallet-link"><WalletCards size={15}/>Wallet</Link></div></header>
 		{error&&<div className="user-dashboard-load-error" role="alert"><p>{error}</p><button type="button" onClick={()=>void load(true)} disabled={loading}>Retry dashboard</button></div>}
 		<section className="user-dashboard-metrics" aria-label="Account overview loading">
 			{['Account balance','Portfolio value','Open positions','Open orders'].map(label=><article key={label} className="user-dashboard-metric"><div className="user-dashboard-metric-heading"><span>{label}</span></div><strong aria-hidden="true">—</strong><div className="user-dashboard-metric-foot"><span>{loading?'Loading account details…':'Unavailable'}</span></div></article>)}
@@ -339,9 +339,9 @@ export default function UserDashboardExperience(){
 		{overview?.partialData&&<div className="user-dashboard-error" role="status"><span>Some account details could not be refreshed. Other dashboard information is still available.</span><button type="button" onClick={()=>void load(true)}>Retry</button></div>}
 		{overview&&<>
 			<header className="user-dashboard-welcome">
-				<div className="user-dashboard-welcome-copy"><ProfileAvatar className="user-dashboard-welcome-avatar" size={48} alt="Your profile picture"/><div><span className="user-dashboard-eyebrow">AUREVIA EXCHANGE · ACCOUNT OVERVIEW</span><h1>Welcome back, {firstName(overview.profile.name)}</h1><div className="user-dashboard-profile-line"><span>{overview.profile.name||'Your profile'}</span><AccountTierBadge tier={accountTier||overview.profile.tier}/></div></div></div>
+				<div className="user-dashboard-welcome-copy"><ProfileAvatar className="user-dashboard-welcome-avatar" size={48} alt="Your profile picture"/><div><span className="user-dashboard-eyebrow">BtradeCapital · ACCOUNT OVERVIEW</span><h1>Welcome back, {firstName(overview.profile.name)}</h1><div className="user-dashboard-profile-line"><span>{overview.profile.name||'Your profile'}</span><AccountTierBadge tier={accountTier||overview.profile.tier}/></div></div></div>
 				<div className="user-dashboard-welcome-actions">
-					<span className={`user-mode-pill ${overview.accountMode.toLowerCase()}`}><i/>{overview.accountMode==='DEMO'?'Demo MODE · VIRTUAL':'Real ACCOUNT'}</span>
+					<span className={`user-mode-pill ${overview.accountMode.toLowerCase()}`}><i/>{overview.accountMode==='DEMO'?'DEMO MODE · VIRTUAL':'REAL ACCOUNT'}</span>
 					<label className="dashboard-layout-control"><span>Layout</span><select aria-label="Dashboard layout" value={dashboardLayout} onChange={event=>{
 						const value=event.target.value as typeof dashboardLayout;
 						setDashboardLayout(value);
@@ -470,7 +470,7 @@ function DashboardSidebar({name,tier}:{name:string;tier:string}){
 		{href:'/settings',label:'Settings',icon:ShieldCheck},
 	];
 	return <aside className="dashboard-sidebar" aria-label="Dashboard navigation">
-		<Link href="/" className="dashboard-sidebar-brand" title="BtradeCapital home" aria-label="BtradeCapital home"><Image src="/aurevia-logo.png" alt="BtradeCapital" width={36} height={36}/></Link>
+		<Link href="/" className="dashboard-sidebar-brand" title="BtradeCapital home" aria-label="BtradeCapital home"><Image src="/btradecapital-logo.png" alt="BtradeCapital" width={36} height={36}/></Link>
 		<span className="dashboard-sidebar-label">WORKSPACE</span>
 		<nav aria-label="Primary account navigation">{items.map(({href,label,icon:Icon})=><Link key={href} href={href} aria-current={href==='/dashboard'?'page':undefined} className={href==='/dashboard'?'is-active':''}><Icon size={17}/><span>{label}</span>{href==='/dashboard'&&<i aria-hidden="true"/>}</Link>)}</nav>
 		<div className="dashboard-sidebar-profile"><span>{initial}</span><div><b>{name||'Account'}</b><AccountTierBadge tier={tier}/></div></div>

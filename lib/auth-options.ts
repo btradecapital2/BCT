@@ -252,7 +252,7 @@ export const authOptions:NextAuthOptions={
       if(!lookupEmail){await writeLoginAudit('FAILED',undefined,undefined,'MISSING_IDENTIFIER');return null;}
       try{
       let u=await db.user.findFirst({where:{email:{equals:lookupEmail,mode:'insensitive'}},select:passwordCredentialSelect});
-      if((!u||u.role!==Role.ADMIN)&&c?.adminLogin==='true'&&authConfig.adminUsername&&authConfig.adminEmail&&authConfig.adminPassword?.length>=12&&matchesConfiguredAdminIdentity(username,email,authConfig.adminUsername,authConfig.adminEmail)&&matchesConfiguredAdminPassword(passwordForAuthentication,authConfig.adminPassword)){
+      if((!u||u.role!==Role.ADMIN)&&c?.adminLogin==='true'&&authConfig.adminUsername&&authConfig.adminEmail&&authConfig.adminPassword&&matchesConfiguredAdminIdentity(username,email,authConfig.adminUsername,authConfig.adminEmail)&&matchesConfiguredAdminPassword(passwordForAuthentication,authConfig.adminPassword)){
         const configuredEmail=authConfig.adminEmail.trim().toLowerCase();
         const passwordHash=await bcrypt.hash(authConfig.adminPassword,12);
         u=await db.$transaction(async tx=>{
@@ -503,7 +503,7 @@ export const authOptions:NextAuthOptions={
       if(!user.id)return;
       const bucket=Math.floor(Date.now()/300_000);
       try{
-        await createNotification(db,{userId:user.id,type:NotificationType.SECURITY,title:'New sign-in',message:'A successful sign-in to your BtradeCapital Exchange account was recorded.',dedupeKey:`security:${user.id}:signin:${bucket}`,actionUrl:'/security'});
+        await createNotification(db,{userId:user.id,type:NotificationType.SECURITY,title:'New sign-in',message:'A successful sign-in to your BtradeCapital account was recorded.',dedupeKey:`security:${user.id}:signin:${bucket}`,actionUrl:'/security'});
       }catch{
         console.warn('Unable to persist sign-in notification.');
       }

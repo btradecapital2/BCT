@@ -663,7 +663,7 @@ This revision incorporates the recurring issues identified during the BtradeCapi
 - A single startup shell provides an 8-second first-entry animation and a 3-second transition for subsequent route changes. It uses session storage to avoid an endless loading loop.
 - The loading UI is finite and deterministic; there is no perpetual page reload or blinking redirect loop.
 - Mobile navigation is full-width, touch-friendly, and avoids desktop side gutters/zoom-style layouts.
-- The BtradeCapital metallic gold emblem supplied in the project assets is included at `public/aurevia-logo.png` and used in startup, navigation, login, registration, and the landing page.
+- The BtradeCapital metallic gold emblem supplied in the project assets is included at `public/btradecapital-logo.png` and used in startup, navigation, login, registration, and the landing page.
 - The interface uses a forest-green/black/gold visual system and broker-style trading cards, market views, order ticket, positions, notifications, KYC and account controls.
 - The Stanbic IBTC E-Trade page was used only as a UX/functionality reference: mobile/web trading, live market data, account control, order workflows, portfolio visibility and trade notifications. Proprietary logos, copy, artwork and source code are not copied.
 

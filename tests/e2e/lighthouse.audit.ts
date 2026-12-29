@@ -21,7 +21,7 @@ async function authenticatedCookies(browser:Browser,role:'LEGACY_USER'|'ADMIN'){
 	}
 }
 
-test('local Aurevia pages have measured Lighthouse scores @lighthouse',async({browser},testInfo)=>{
+test('local BtradeCapital pages have measured Lighthouse scores @lighthouse',async({browser},testInfo)=>{
 	test.setTimeout(600_000);
 	const userCookies=await authenticatedCookies(browser,'LEGACY_USER');
 	const adminCookies=await authenticatedCookies(browser,'ADMIN');

@@ -73,7 +73,7 @@ export default function CommunityFinanceExperience(){
 	const paymentEstimate=amount>0&&months>0?amount*.01*Math.pow(1.01,months)/(Math.pow(1.01,months)-1):0;
 
 	return <main className="account-page community-finance-page">
-		<header className="community-finance-heading"><div><span className="account-kicker">AUREVIA · COMMUNITY</span><h1>Community Finance</h1></div><button className="icon-action" type="button" aria-label="Refresh community finance" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/></button></header>
+		<header className="community-finance-heading"><div><span className="account-kicker">BTRADECAPITAL · COMMUNITY</span><h1>Community Finance</h1></div><button className="icon-action" type="button" aria-label="Refresh community finance" onClick={()=>void load()} disabled={loading}><RefreshCw size={16}/></button></header>
 		{error&&<div className="account-callout community-feedback" role="alert">{error}</div>}
 		{message&&<div className="community-feedback community-feedback--success" role="status"><CheckCircle2 size={17}/>{message}</div>}
 		{loading&&!data?<div className="account-panel card p-5" role="status">Loading your community finance information…</div>:data&&<>

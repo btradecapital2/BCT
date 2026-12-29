@@ -140,7 +140,7 @@ export default function AureviaBankPage(){
 		<Nav/>
 		<main className="account-page">
 			<header className="account-heading">
-				<div><span className="account-kicker">AUREVIA · INTERNAL PLATFORM BANK</span><h1>BtradeCapital Bank</h1></div>
+				<div><span className="account-kicker">BTRADECAPITAL · INTERNAL PLATFORM BANK</span><h1>BtradeCapital Bank</h1></div>
 				<div className="flex flex-wrap gap-2">
 					<a className="btn bg-white/5" href="/api/bank/statement"><Download size={15}/>Download statement</a>
 					<button className="btn bg-white/5" type="button" onClick={()=>void load()} disabled={loading}><RefreshCw size={14}/>Refresh</button>

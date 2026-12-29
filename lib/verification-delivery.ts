@@ -91,7 +91,7 @@ export async function verifyTermiiVerificationToken(pinId:string,code:string){
 
 const termiiSmsProvider:SmsVerificationProvider={
   id:'termii-sms',
-  send:(phone,code)=>sendTermiiSms(phone,`Your BtradeCapital Exchange phone verification code is ${code}. It expires in ${verificationConfig.expiresInMinutes} minutes.`),
+  send:(phone,code)=>sendTermiiSms(phone,`Your BtradeCapital phone verification code is ${code}. It expires in ${verificationConfig.expiresInMinutes} minutes.`),
 };
 
 const termiiProvider:SmsVerificationProvider={

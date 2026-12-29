@@ -26,7 +26,7 @@ export default function BroadcastsExperience(){
 	useEffect(()=>{void load()},[]);
 
 	return <main className="account-page">
-		<header className="account-heading"><div><span className="account-kicker">AUREVIA · LIVE PROGRAMMING</span><h1>Broadcasts</h1><p>Published sessions and scheduled recordings for all active Tier 1 accounts.</p></div><button className="icon-action" type="button" aria-label="Refresh broadcasts" onClick={()=>void load()}><RefreshCw size={15}/></button></header>
+		<header className="account-heading"><div><span className="account-kicker">BTRADECAPITAL · LIVE PROGRAMMING</span><h1>Broadcasts</h1><p>Published sessions and scheduled recordings for all active Tier 1 accounts.</p></div><button className="icon-action" type="button" aria-label="Refresh broadcasts" onClick={()=>void load()}><RefreshCw size={15}/></button></header>
 		{updatedAt&&<p className="mb-3 text-xs muted">Updated {new Date(updatedAt).toLocaleTimeString()}</p>}
 		{error&&<div className="account-callout mb-3" role="alert">{error}<button className="text-link ml-2" type="button" onClick={()=>void load()}>Retry</button></div>}
 		{loading?<p className="account-empty" role="status">Loading broadcasts…</p>:broadcasts.length?<div className="divide-y divide-white/10 border-y border-white/10">{broadcasts.map(item=>{

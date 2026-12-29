@@ -104,7 +104,7 @@ describe('shared outbound email delivery',()=>{
 		expect(html).toContain('Reset &lt;password&gt;');
 		expect(html).toContain('Keep &amp; protect your account.');
 		expect(html).not.toContain('href="http://untrusted.example/reset"');
-		expect(html).toContain('AUREVIA EXCHANGE');
+		expect(html).toContain('BTRADECAPITAL');
 	});
 
 	it('reports Brevo rejection without logging response data or email contents',async()=>{

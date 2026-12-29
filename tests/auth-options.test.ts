@@ -177,6 +177,30 @@ describe('credentials authorization',()=>{
 		expect(authMocks.securitySessionCreate).toHaveBeenCalledOnce();
 	});
 
+	it('provisions the configured administrator when the configured password is shorter than 12 characters',async()=>{
+		const password='Admin123';
+		authMocks.serverAuth={adminUsername:'administrator',adminEmail:'admin@example.invalid',adminPassword:password};
+		authMocks.userFindFirst.mockResolvedValue(null);
+		authMocks.userFindUnique.mockResolvedValue(null);
+		authMocks.transaction.mockImplementation(async(operation:(tx:unknown)=>unknown)=>operation({
+			user:{
+				findUnique:authMocks.userFindUnique,
+				findFirst:authMocks.userFindFirst,
+				create:authMocks.userCreate,
+			},
+		}));
+
+		const result=await authorize({
+			username:'administrator',
+			email:'administrator',
+			password,
+			adminLogin:'true',
+		});
+
+		expect(result).toMatchObject({id:'configured-admin',email:'admin@example.invalid',role:'ADMIN'});
+		expect(authMocks.userCreate).toHaveBeenCalledOnce();
+	});
+
 	it.each(['administrator','admin@example.invalid'])('authenticates the configured administrator using %s and the environment password',async(identifier)=>{
 		const password='StrongAdminPassword123!';
 		authMocks.serverAuth={adminUsername:'administrator',adminEmail:'admin@example.invalid',adminPassword:password};

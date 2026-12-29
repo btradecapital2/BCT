@@ -439,7 +439,7 @@ export default function KycVerificationCenter({currentTier,onUpdated}:{currentTi
 	}
 
 	return <section className="account-panel card mt-4 p-5" aria-labelledby="aurevia-verify-title">
-		<div className="account-panel-title"><div><span className="account-kicker">AUREVIA VERIFY</span><h2 id="aurevia-verify-title" className="mt-1 text-xl font-semibold">First-party verification centre</h2></div><ShieldCheck size={20} className="gold" aria-hidden="true"/></div>
+		<div className="account-panel-title"><div><span className="account-kicker">BTRADECAPITAL VERIFY</span><h2 id="aurevia-verify-title" className="mt-1 text-xl font-semibold">First-party verification centre</h2></div><ShieldCheck size={20} className="gold" aria-hidden="true"/></div>
 		<div className="mt-4 grid gap-3 sm:grid-cols-3">
 			<div className="rounded-lg border border-white/10 bg-black/20 p-3"><span className="text-xs muted">Current account tier</span><p className="mt-1 font-semibold">Tier {currentTier}</p></div>
 			<div className="rounded-lg border border-white/10 bg-black/20 p-3"><span className="text-xs muted">Verification status</span><p className="mt-1 font-semibold">{latest?statusCopy[latest.status]||latest.status.replaceAll('_',' '):'Not started'}</p></div>

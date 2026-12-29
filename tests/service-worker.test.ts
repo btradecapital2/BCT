@@ -19,13 +19,13 @@ function loadServiceWorker(options:{fetch?:ReturnType<typeof vi.fn>;cacheKeys?:s
 	return {listeners,showNotification,cache,caches,self,fetch};
 }
 
-describe('Aurevia browser push service worker',()=>{
+describe('BtradeCapital browser push service worker',()=>{
 	it('shows concise branded notifications and safely falls back on malformed payloads',async()=>{
 		const {listeners,showNotification}=loadServiceWorker();
 		const validWait=vi.fn();
 		listeners.get('push')!({data:{json:()=>({title:'BtradeCapital',body:'An account update.',url:'/wallet',tag:'aurevia-0123456789abcdef'})},waitUntil:validWait});
 		await validWait.mock.calls[0][0];
-		expect(showNotification).toHaveBeenCalledWith('BtradeCapital',expect.objectContaining({body:'An account update.',data:{url:'/wallet'},tag:'aurevia-0123456789abcdef',renotify:false,icon:'/aurevia-logo.png'}));
+		expect(showNotification).toHaveBeenCalledWith('BtradeCapital',expect.objectContaining({body:'An account update.',data:{url:'/wallet'},tag:'aurevia-0123456789abcdef',renotify:false,icon:'/icons/icon-192.png'}));
 		const invalidWait=vi.fn();
 		listeners.get('push')!({data:{json:()=>{throw new Error('bad payload')}},waitUntil:invalidWait});
 		await invalidWait.mock.calls[0][0];
@@ -145,7 +145,7 @@ describe('Aurevia browser push service worker',()=>{
 		let installation:Promise<unknown>|undefined;
 		listeners.get('install')!({waitUntil:(value:unknown)=>{installation=value as Promise<unknown>}});
 		await installation;
-		expect(cache.addAll).toHaveBeenCalledWith(['/offline.html','/manifest.webmanifest','/aurevia-logo.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png']);
+		expect(cache.addAll).toHaveBeenCalledWith(['/offline.html','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png']);
 
 		let cachedResponse:unknown;
 		listeners.get('fetch')!({request:{method:'GET',mode:'same-origin',url:'https://aurevia.test/_next/static/chunks/app.js'},waitUntil:vi.fn(),respondWith:(value:unknown)=>{cachedResponse=value}});
@@ -165,7 +165,7 @@ describe('Aurevia browser push service worker',()=>{
 		await installation;
 		expect(self.skipWaiting).not.toHaveBeenCalled();
 		const waitUntil=vi.fn();
-		listeners.get('message')!({data:{type:'AUREVIA_SKIP_WAITING'},waitUntil});
+		listeners.get('message')!({data:{type:'BTRADECAPITAL_SKIP_WAITING'},waitUntil});
 		await waitUntil.mock.calls[0][0];
 		expect(self.skipWaiting).toHaveBeenCalledOnce();
 	});
@@ -176,7 +176,7 @@ describe('Aurevia browser push service worker',()=>{
 		const {listeners,cache}=loadServiceWorker({fetch});
 		const waitUntil=vi.fn();
 		listeners.get('message')!({
-			data:{type:'AUREVIA_CACHE_ASSETS',urls:[
+			data:{type:'BTRADECAPITAL_CACHE_ASSETS',urls:[
 				'https://aurevia.test/_next/static/app.css',
 				'/icons/icon-192.png',
 				'/api/wallet',
@@ -191,14 +191,13 @@ describe('Aurevia browser push service worker',()=>{
 		expect(cache.put).toHaveBeenCalledWith('https://aurevia.test/icons/icon-192.png',{asset:true});
 	});
 
-	it('deletes only obsolete Aurevia caches when the worker activates',async()=>{
-		const {listeners,caches,self}=loadServiceWorker({cacheKeys:['aurevia-static-v1','aurevia-static-v2','next-cache','other-app-cache','aurevia-static-v3','aurevia-static-v4']});
+	it('deletes only obsolete BtradeCapital caches when the worker activates',async()=>{
+		const {listeners,caches,self}=loadServiceWorker({cacheKeys:['btc-static-v0','btc-static-v1','next-cache','other-app-cache','aurevia-static-v3','aurevia-static-v4']});
 		let activation:Promise<unknown>|undefined;
 		listeners.get('activate')!({waitUntil:(value:unknown)=>{activation=value as Promise<unknown>}});
 		await activation;
-		expect(caches.delete).toHaveBeenCalledTimes(4);
-		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v1');
-		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v2');
+		expect(caches.delete).toHaveBeenCalledTimes(3);
+		expect(caches.delete).toHaveBeenCalledWith('btc-static-v0');
 		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v3');
 		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v4');
 		expect(self.clients.claim).toHaveBeenCalledOnce();

@@ -24,12 +24,10 @@ describe('cross-browser CSS fallbacks',()=>{
 
   it('includes Safari full-height and intro skip fallbacks',()=>{
     expect(read('styles/device-fit.css')).toContain('-webkit-fill-available');
-    expect(read('app/cinematic-intro.css')).toContain('100dvh');
-    expect(read('app/cinematic-intro.css')).toContain('exchange-intro-skip');
   });
 
   it('bumps the static service worker cache for Safari updates',()=>{
-    expect(read('public/sw.js')).toContain("CACHE_NAME='aurevia-static-v7'");
+    expect(read('public/sw.js')).toContain("CACHE_NAME='btc-static-v1'");
   });
 
   it('includes global viewport and touch fallbacks for all browsers',()=>{

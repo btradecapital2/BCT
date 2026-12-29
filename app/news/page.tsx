@@ -10,8 +10,8 @@ export default function NewsPage(){
 		<Nav/>
 		<main className="account-page news-editorial-page">
 			<header className="news-editorial-heading">
-				<div><span className="account-kicker">AUREVIA · MARKET BRIEFING</span><h1>BtradeCapital TV &amp; News</h1></div>
-				<div className="news-editorial-mark" aria-hidden="true"><MonitorPlay size={26}/><span>AUREVIA<br/>TV</span></div>
+				<div><span className="account-kicker">BTRADECAPITAL · MARKET BRIEFING</span><h1>BtradeCapital TV &amp; News</h1></div>
+				<div className="news-editorial-mark" aria-hidden="true"><MonitorPlay size={26}/><span>BTRADECAPITAL<br/>TV</span></div>
 			</header>
 			<NewsFeedPanel/>
 			<PublicResourceLinks placement="NEWS_UPDATES"/>

@@ -357,7 +357,6 @@ a.btn,
 }
 
 @supports (-webkit-touch-callout: none) {
-	.exchange-intro,
 	.full-viewport,
 	.app-shell,
 	.startup-screen,
@@ -366,7 +365,6 @@ a.btn,
 		height: -webkit-fill-available;
 		min-height: -webkit-fill-available;
 	}
-	.exchange-intro-skip,
 	.user-mode-control,
 	.live-chart-toolbar,
 	.live-chart-tools {

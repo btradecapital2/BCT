@@ -28,7 +28,7 @@ export function broadcastMediaSource(value:string|null):{kind:'video'|'embed';ur
 	if(!value)return null;
 	if(value.startsWith('/')&&!value.includes('\\')&&!value.includes('..')){
 		let url:URL;
-		try{url=new URL(value,'https://aurevia.local')}catch{return null}
+		try{url=new URL(value,'https://btradecapital.local')}catch{return null}
 		if(/\.(mp4|webm|ogg|m3u8)$/i.test(url.pathname))return {kind:'video',url:value};
 		return null;
 	}

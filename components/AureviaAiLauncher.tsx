@@ -211,7 +211,7 @@ export default function AureviaAiLauncher(){
 	return <div className="aurevia-ai-root">
 		<section className="aurevia-ai-panel" aria-label="BtradeCapital AI assistant" hidden={!open}>
 			<header className="aurevia-ai-header">
-				<div><span className="aurevia-ai-eyebrow">AUREVIA EXCHANGE</span><h2>BtradeCapital AI</h2><p>AI assistant · voice and text</p></div>
+				<div><span className="aurevia-ai-eyebrow">BtradeCapital</span><h2>BtradeCapital AI</h2><p>AI assistant · voice and text</p></div>
 				<button type="button" className="aurevia-ai-icon-button" aria-label="Minimize BtradeCapital AI" onClick={()=>setOpen(false)}><Minimize2 size={17}/></button>
 			</header>
 			<div className="aurevia-ai-content">
@@ -235,7 +235,7 @@ export default function AureviaAiLauncher(){
 				</div>}
 				{voiceErrorText&&voiceActive&&<p className="aurevia-ai-error" role="alert">{voiceErrorText}</p>}
 				<div className="aurevia-ai-messages" aria-live="polite" aria-relevant="additions text">
-					{messages.map((message,index)=><article className={`aurevia-ai-message ${message.role==='user'?'is-user':''}`} key={`${index}-${message.role}`}><span>{message.role==='user'?'YOU':'AUREVIA AI'}</span><p>{message.content}</p></article>)}
+					{messages.map((message,index)=><article className={`aurevia-ai-message ${message.role==='user'?'is-user':''}`} key={`${index}-${message.role}`}><span>{message.role==='user'?'YOU':'BTRADECAPITAL AI'}</span><p>{message.content}</p></article>)}
 					{textBusy&&<p className="aurevia-ai-loading" role="status"><LoaderCircle size={15}/> Checking verified BtradeCapital information…</p>}
 					{voiceTranscript&&<details className="aurevia-ai-transcript"><summary>Voice transcript</summary><p>{voiceTranscript}</p></details>}
 				</div>

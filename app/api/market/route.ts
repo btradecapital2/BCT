@@ -27,6 +27,9 @@ export async function GET(){
 				marketStatus:'UNAVAILABLE',
 				isStale:true,
 				lastUpdatedAt:null,
+				bid:null,
+				ask:null,
+				statusReason:'This instrument is not in the supported market catalogue.',
 			};
 			try{
 				const quote=await getMarketQuoteWithFallback(asset,providers);
@@ -38,11 +41,15 @@ export async function GET(){
 					change:quote.previousClose?quote.change/quote.previousClose:0,
 					changePercent:quote.changePercent,
 					source:quote.source,
-					dataMode:'LIVE' as const,
+					dataMode:(quote.isStale?'DELAYED':'LIVE') as 'LIVE'|'DELAYED',
 					marketStatus:quote.isStale?'DELAYED':quote.marketStatus??'UNKNOWN',
 					isStale:quote.isStale,
 					lastUpdatedAt:quote.updatedAt,
 					updatedAt:new Date(quote.updatedAt),
+					category:asset.type,
+					bid:quote.bid??null,
+					ask:quote.ask??null,
+					statusReason:quote.isStale?(quote.staleReason??'The latest provider quote is stale.'):'Fresh external market data.',
 				};
 			}catch{
 			return {
@@ -54,6 +61,10 @@ export async function GET(){
 				marketStatus:'UNAVAILABLE',
 				isStale:true,
 				lastUpdatedAt:null,
+				category:asset?.type,
+				bid:null,
+				ask:null,
+				statusReason:'No fresh external quote is currently available for this asset.',
 			};
 			}
 		}));

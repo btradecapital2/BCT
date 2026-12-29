@@ -219,7 +219,7 @@ export default function Settings(){
 					<section className="settings-preferences-intro" aria-labelledby="settings-preferences-heading">
 						<div className="settings-preferences-identity">
 							<span className="settings-preferences-avatar"><ProfileAvatar className="settings-preferences-avatar-image" size={58} alt={translate('profilePhotoAlt')}/></span>
-							<div><span className="account-kicker">YOUR AUREVIA EXPERIENCE</span><h2 id="settings-preferences-heading">Preferences</h2><div className="settings-preferences-account"><b>{profile?.name||session?.user?.name||translate('personalProfile')}</b><span>{profile?.email||session?.user?.email||translate('loadingProfile')}</span></div></div>
+							<div><span className="account-kicker">YOUR BTRADECAPITAL EXPERIENCE</span><h2 id="settings-preferences-heading">Preferences</h2><div className="settings-preferences-account"><b>{profile?.name||session?.user?.name||translate('personalProfile')}</b><span>{profile?.email||session?.user?.email||translate('loadingProfile')}</span></div></div>
 						</div>
 						<Link href="/profile" className="settings-preferences-profile-link"><UserRound size={14}/> Edit profile <ChevronRight size={14}/></Link>
 					</section>

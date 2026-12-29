@@ -1,4 +1,5 @@
 import {MARKET_ASSETS,type LiveMarketAsset} from '@/lib/live-market';
+import {isExternalMarketDataDisabledForE2E} from '@/lib/test-isolation';
 
 const maximumReconnectDelayMs=60_000;
 const silenceLimitMs=120_000;
@@ -122,7 +123,8 @@ export function getAlpacaStreamHealth(){
 }
 
 export function startAlpacaPriceStream({apiKey,apiSecret,feed,onPrice,createSocket}:StreamOptions){
-	if(!apiKey.trim()||!apiSecret.trim()||process.env.AUREVIA_E2E_DISABLE_EXTERNAL_MARKET_DATA==='1')return ()=>{};
+	const externalMarketDataDisabled=isExternalMarketDataDisabledForE2E();
+	if(!apiKey.trim()||!apiSecret.trim()||externalMarketDataDisabled)return ()=>{};
 	if(typeof globalThis.WebSocket!=='function'&&!createSocket){
 		connectionHealth.stocks.status='ERROR';
 		connectionHealth.crypto.status='ERROR';

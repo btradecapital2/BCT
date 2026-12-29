@@ -209,7 +209,7 @@ export class TiingoMarketProvider{
 			throw new MarketProviderHttpError(this.name,undefined,'INVALID_PROVIDER_RESPONSE');
 		}
 		const quote=quoteFromFields(asset,this.name,{
-			price:values.last,previousClose:values.prevClose,open:values.open,high:values.high,low:values.low,
+			price:values.last??values.tngoLast??values.mid,previousClose:values.prevClose,open:values.open,high:values.high,low:values.low,
 			volume:values.volume,timestamp:values.quoteTimestamp??values.timestamp,
 		});
 		return {...quote,bid,ask,providerFeed:'IEX'};

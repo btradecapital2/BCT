@@ -4,6 +4,7 @@ import {getConfiguredMarketHistory,getConfiguredMarketIndicator,getConfiguredMar
 import type {TwelveDataIndicator} from '@/lib/providers/twelve-data-market-data';
 import {getFreeMarketQuote} from '@/lib/free-market-quotes';
 import {normalizeChartCandles} from '@/lib/chart-candles';
+import {isExternalMarketDataDisabledForE2E} from '@/lib/test-isolation';
 
 const maximumFreshQuoteAgeMs=30_000;
 const configuredQuoteBudgetMs=1_500;
@@ -72,7 +73,7 @@ async function quoteFromFreeProviders(asset:LiveMarketAsset,providers:MarketProv
 			ask:null,
 			change,
 			changePercent,
-			marketStatus:'UNKNOWN',
+			marketStatus:free.marketStatus??'UNKNOWN',
 			previousClose,
 			open:null,
 			volume:null,
@@ -95,7 +96,7 @@ export async function getMarketQuoteWithFallback(asset:LiveMarketAsset,providers
 	const remainingBudget=()=>options.maxWaitMs===undefined
 		?Number.POSITIVE_INFINITY
 		:Math.max(0,options.maxWaitMs-(Date.now()-startedAt));
-	const externalMarketDataDisabled=process.env.AUREVIA_E2E_DISABLE_EXTERNAL_MARKET_DATA==='1';
+	const externalMarketDataDisabled=isExternalMarketDataDisabledForE2E();
 	const hasConfiguredProvider=Boolean(
 		providers.twelveDataApiKey||(providers.alpacaApiKey&&providers.alpacaApiSecret)||
 		providers.finnhubApiKey||providers.tiingoApiKey||providers.alphaVantageApiKey||providers.massiveApiKey,

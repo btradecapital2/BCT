@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {isExternalMarketDataDisabledForE2E} from '@/lib/test-isolation';
 
 /**
  * Free market quotes + candle helpers for 24/7 platform operation.
@@ -21,6 +22,7 @@ export type FreeQuote = {
 	previousClose?: number | null;
 	change?: number;
 	changePercent?: number;
+	marketStatus?: 'OPEN'|'CLOSED'|'PREMARKET'|'AFTER_HOURS'|'UNKNOWN';
 	updatedAt: string;
 	source: 'Binance' | 'CoinGecko' | 'CoinMarketCap' | 'Massive' | 'Frankfurter' | 'Yahoo Finance' | 'Stooq' | 'BtradeCapital Internal';
 	isStale: boolean;
@@ -76,6 +78,7 @@ const coinGeckoResponseRequests=new Map<string,Promise<unknown|null>>();
 let coinGeckoRequestQueue:Promise<void>=Promise.resolve();
 let coinGeckoNextRequestAt=0;
 let coinGeckoRateLimitedUntil=0;
+const externalMarketDataDisabled=()=>isExternalMarketDataDisabledForE2E();
 
 export function resetFreeProviderCooldownsForTests(){
 	freeProviderCooldowns.clear();
@@ -200,7 +203,7 @@ async function requestCoinGeckoJson(path:string,apiKey='',timeoutMs=2_000):Promi
 }
 
 async function resolveCoinGeckoId(symbol:string,apiKey=''):Promise<string|null>{
-	const normalized=normalizeSymbol(symbol);
+	const normalized=normalizeCryptoBaseSymbol(symbol);
 	if(!normalized)return null;
 	const cacheKey=`${coinGeckoCredentialScope(apiKey)}:${normalized}`;
 	const cached=coinGeckoIdCache.get(cacheKey);
@@ -241,8 +244,10 @@ const YAHOO_ALIASES: Record<string, string> = {
 	EURGBP: 'EURGBP=X', EURUSD: 'EURUSD=X', GBPUSD: 'GBPUSD=X', USDJPY: 'USDJPY=X',
 	USDCHF:'USDCHF=X',AUDUSD:'AUDUSD=X',USDCAD:'USDCAD=X',
 	BTC: 'BTC-USD', ETH: 'ETH-USD', SOL:'SOL-USD', XRP:'XRP-USD', BNB:'BNB-USD', DOGE:'DOGE-USD',
+	ADA:'ADA-USD', AVAX:'AVAX-USD', LINK:'LINK-USD', LTC:'LTC-USD', DOT:'DOT-USD', SHIB:'SHIB-USD',
 	AAPL: 'AAPL', MSFT: 'MSFT', NVDA: 'NVDA', AMZN: 'AMZN', GOOGL: 'GOOGL', TSLA: 'TSLA',
 	XAU: 'GC=F', XAG: 'SI=F', GOLD: 'GC=F', SILVER: 'SI=F',
+	WTI: 'CL=F', BRENT: 'BZ=F', COPPER: 'HG=F',
 };
 
 const STOOQ_ALIASES: Record<string, string> = {
@@ -252,6 +257,11 @@ const STOOQ_ALIASES: Record<string, string> = {
 
 function normalizeSymbol(symbol: string) {
 	return symbol.toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function normalizeCryptoBaseSymbol(symbol:string){
+	const normalized=normalizeSymbol(symbol);
+	return normalized.replace(/(?:USD|USDT|USDC)$/,'');
 }
 
 function providerCooldownKey(url:string,headers:Record<string,string>){
@@ -315,7 +325,7 @@ function setFreeProviderCooldown(key:string,retryAfterMs=0){
 }
 
 async function fetchJson(url: string, timeoutMs = 2_000, headers:Record<string,string>={}): Promise<unknown | null> {
-	if(process.env.AUREVIA_E2E_DISABLE_EXTERNAL_MARKET_DATA==='1')return null;
+	if(externalMarketDataDisabled())return null;
 	let cooldownKey:string;
 	try{cooldownKey=providerCooldownKey(url,headers)}catch{return null}
 	const cooldown=freeProviderCooldowns.get(cooldownKey);
@@ -327,7 +337,7 @@ async function fetchJson(url: string, timeoutMs = 2_000, headers:Record<string,s
 			signal: controller.signal,
 			headers: {
 				Accept: 'application/json,text/csv,*/*',
-				'User-Agent': 'AureviaExchange/1.0 (platform free-market)',
+				'User-Agent': 'BtradeCapital/ 1.0 (platform free-market)',
 				...headers,
 			},
 			cache: 'no-store',
@@ -365,7 +375,7 @@ function classifyMassiveHttpFailure(status:number,responseBody:string){
 }
 
 async function fetchMassiveJson(url:string,apiKey:string,symbol:string):Promise<unknown|null>{
-	if(process.env.AUREVIA_E2E_DISABLE_EXTERNAL_MARKET_DATA==='1')return null;
+	if(externalMarketDataDisabled())return null;
 	const headers={Authorization:`Bearer ${apiKey}`};
 	const cooldownKey=providerCooldownKey(url,headers);
 	const cooldown=freeProviderCooldowns.get(cooldownKey);
@@ -378,7 +388,7 @@ async function fetchMassiveJson(url:string,apiKey:string,symbol:string):Promise<
 			signal:controller.signal,
 			headers:{
 				Accept:'application/json',
-				'User-Agent':'AureviaExchange/1.0 (platform market-data)',
+				'User-Agent':'BtradeCapital/ 1.0 (platform market-data)',
 				...headers,
 			},
 			cache:'no-store',
@@ -438,8 +448,10 @@ async function fetchMassiveJson(url:string,apiKey:string,symbol:string):Promise<
 }
 
 async function quoteBinance(symbol: string,apiKey=''): Promise<FreeQuote | null> {
+	if(!/(?:USDT)$/i.test(symbol.trim()))return null;
 	const key = normalizeSymbol(symbol);
-	const pair = CRYPTO_BINANCE[symbol] || CRYPTO_BINANCE[key] || CRYPTO_BINANCE[symbol.toUpperCase()];
+	const base = normalizeCryptoBaseSymbol(symbol);
+	const pair = CRYPTO_BINANCE[symbol] || CRYPTO_BINANCE[key] || CRYPTO_BINANCE[`${base}USDT`] || CRYPTO_BINANCE[symbol.toUpperCase()];
 	if (!pair) return null;
 	const data = (await fetchJson(`${BINANCE_PUBLIC_API_BASE_URL}/ticker/24hr?symbol=${pair}`,2_000,apiKey?{'X-MBX-APIKEY':apiKey}:{})) as
 		| {lastPrice?: string; prevClosePrice?: string; priceChange?: string; priceChangePercent?: string;closeTime?:number} | null;
@@ -535,7 +547,7 @@ export async function getFreeMarketTopOfBook(
 }
 
 async function quoteCoinGecko(symbol:string,apiKey=''):Promise<FreeQuote|null>{
-	const normalized=normalizeSymbol(symbol);
+	const normalized=normalizeCryptoBaseSymbol(symbol);
 	if(!CRYPTO_COINGECKO[normalized]&&!CRYPTO_COINGECKO[symbol.toUpperCase()])return null;
 	const id=await resolveCoinGeckoId(symbol,apiKey);
 	if (!id) return null;
@@ -563,7 +575,7 @@ function isoTimestamp(value:unknown){
 }
 
 async function quoteCoinMarketCap(symbol:string,apiKey=''):Promise<FreeQuote|null>{
-	const key=normalizeSymbol(symbol);
+	const key=normalizeCryptoBaseSymbol(symbol);
 	if(!apiKey||!CRYPTO_COINGECKO[key])return null;
 	const url=new URL('https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest');
 	url.searchParams.set('symbol',key);
@@ -585,7 +597,7 @@ async function quoteMassive(
 	apiKey='',
 	apiBaseUrl=MASSIVE_API_BASE_URL,
 ):Promise<FreeQuote|null>{
-	const ticker=CRYPTO_MASSIVE[normalizeSymbol(symbol)];
+	const ticker=CRYPTO_MASSIVE[normalizeCryptoBaseSymbol(symbol)];
 	if(!ticker||!apiKey)return null;
 	const url=new URL(`/v2/last/trade/${encodeURIComponent(ticker)}`,`${apiBaseUrl.replace(/\/+$/,'')}/`);
 	const data=await fetchMassiveJson(url.toString(),apiKey,ticker) as {
@@ -641,7 +653,7 @@ async function quoteYahoo(symbol: string): Promise<FreeQuote | null> {
 	const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahoo)}?interval=5m&range=1d`;
 	const data = (await fetchJson(url)) as {
 		chart?: {result?: Array<{
-			meta?: {regularMarketPrice?: number; regularMarketTime?: number; chartPreviousClose?: number; previousClose?: number};
+			meta?: {regularMarketPrice?: number; regularMarketTime?: number; chartPreviousClose?: number; previousClose?: number; marketState?: string};
 			indicators?: {quote?: Array<{close?: Array<number | null>}>};
 		}>};
 	} | null;
@@ -654,11 +666,16 @@ async function quoteYahoo(symbol: string): Promise<FreeQuote | null> {
 	const change = previousClose != null ? price - previousClose : 0;
 	const changePercent = previousClose ? (change / previousClose) * 100 : 0;
 	const closes = (result?.indicators?.quote?.[0]?.close || []).filter((v): v is number => typeof v === 'number');
+	const marketState=meta?.marketState?.toUpperCase();
+	const marketStatus=marketState==='REGULAR'? 'OPEN'
+		:marketState==='PRE'? 'PREMARKET'
+			:marketState==='POST'?'AFTER_HOURS'
+				:marketState==='CLOSED'?'CLOSED':'UNKNOWN';
 	return {
 		symbol, price,
 		previousClose: Number.isFinite(previousClose as number) ? previousClose : null,
 		change, changePercent,...timestamp,
-		source: 'Yahoo Finance',sparkline: closes.slice(-24),
+		marketStatus,source: 'Yahoo Finance',sparkline: closes.slice(-24),
 	};
 }
 

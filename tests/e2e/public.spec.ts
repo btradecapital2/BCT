@@ -42,9 +42,9 @@ test.describe('public routes and responsive layout',()=>{
 						await expect(page.locator('html'),`${route} (${theme})`).toHaveAttribute('data-theme-name',theme);
 						await expect(page.locator('h1:visible').first(),route).toBeVisible();
 						if(route==='/admin/login')await expect(page.locator('.admin-login-card')).toBeVisible();
-						if(route==='/support')await expect(page.getByRole('heading',{name:'Aurevia AI',exact:true})).toBeVisible();
+						if(route==='/support')await expect(page.getByRole('heading',{name:'BtradeCapital AI',exact:true})).toBeVisible();
 						if(route==='/register'){
-							await expect(page.getByRole('heading',{name:viewport.width<=680?'Create your Aurevia account':'Welcome to Aurevia Exchange.'})).toBeVisible();
+							await expect(page.getByRole('heading',{name:viewport.width<=680?'Create your BtradeCapital account':'Welcome to BtradeCapital.'})).toBeVisible();
 							await expect(page.getByRole('textbox',{name:'First name'})).toBeVisible();
 						}
 						await expectNoHorizontalOverflow(page);
@@ -340,36 +340,13 @@ test('homepage does not wait for a slow client session lookup',async({page})=>{
 	await expect(page.locator('.home-root')).toBeVisible();
 });
 
-test('homepage remains visible if the optional intro state gets stuck',async({page})=>{
-	await page.setViewportSize({width:390,height:844});
-	await page.goto('/');
-	await waitForStartup(page);
-	await page.evaluate(()=>{document.documentElement.dataset.aureviaIntroPending='true'});
-	await expect(page.locator('.home-hero h1').first()).toBeVisible();
-	await expect(page.locator('.home-root')).toBeVisible();
-});
-
-test('a stalled replay intro automatically reveals the homepage',async({page})=>{
-	await page.clock.install();
-	await page.goto('/');
-	await expect(page.locator('.home-hero h1').first()).toBeVisible();
-	await page.locator('.exchange-intro-replay').click();
-	const intro=page.getByRole('dialog',{name:'Aurevia Exchange introduction'});
-	await expect(intro).toBeVisible();
-	const video=page.locator('.exchange-intro-video');
-	await expect(video).toBeVisible();
-	await video.evaluate(element=>(element as HTMLVideoElement).pause());
-	await page.clock.fastForward(15_500);
-	await expect(intro).toHaveCount(0);
-	await expect(page.locator('.home-hero h1').first()).toBeVisible();
-});
 
 test.describe('service worker offline support',()=>{
 test.use({serviceWorkers:'allow'});
 test('registers the service worker when the first visit is the sign-in page',async({page})=>{
 	await page.goto('/login');
 	await expect.poll(()=>page.evaluate(async()=>Boolean((await navigator.serviceWorker.getRegistration('/'))?.active))).toBe(true);
-	await expect(page.getByRole('dialog',{name:'Install Aurevia App'})).toHaveCount(0);
+	await expect(page.getByRole('dialog',{name:'Install BtradeCapital App'})).toHaveCount(0);
 });
 
 test('PWA metadata is valid and an offline navigation displays a clear fallback',async({page})=>{
@@ -382,8 +359,8 @@ test('PWA metadata is valid and an offline navigation displays a clear fallback'
 	expect(manifestResponse.ok()).toBe(true);
 	const manifest=await manifestResponse.json();
 	expect(manifest).toMatchObject({
-		name:'Aurevia Exchange',
-		short_name:'Aurevia',
+		name:'BtradeCapital',
+		short_name:'BtradeCapital',
 		start_url:'/',
 		display:'standalone',
 		theme_color:'#07110D',
@@ -432,7 +409,7 @@ test('PWA install notices are not displayed on supported browser platforms',asyn
 		try{
 			const page=await context.newPage();
 			await page.goto('/');
-			await expect(page.getByRole('dialog',{name:'Install Aurevia App'})).toHaveCount(0);
+			await expect(page.getByRole('dialog',{name:'Install BtradeCapital App'})).toHaveCount(0);
 			await expect(page.locator('.pwa-install-banner,.pwa-update-banner')).toHaveCount(0);
 		}finally{await context.close()}
 	}
@@ -461,7 +438,7 @@ test('service worker updates do not render an announcement banner',async({page})
 	await page.goto('/');
 	await expect.poll(()=>page.evaluate(()=>Reflect.get(window,'__aureviaServiceWorkerEvents'))).toEqual(['registered']);
 	await expect(page.locator('.pwa-update-banner')).toHaveCount(0);
-	await expect(page.getByRole('dialog',{name:'Install Aurevia App'})).toHaveCount(0);
+	await expect(page.getByRole('dialog',{name:'Install BtradeCapital App'})).toHaveCount(0);
 });
 
 test('slow page navigation keeps the current page usable with the standard loading indicator',async({page})=>{
@@ -514,10 +491,10 @@ test('homepage uses a static 3D fallback on narrow mobile screens',async({page})
 
 test('terms and privacy policies remain readable to signed-out visitors',async({page})=>{
 	await page.goto('/terms');
-	await expect(page.getByRole('heading',{name:'Aurevia Policies & Conditions'})).toBeVisible();
+	await expect(page.getByRole('heading',{name:'BtradeCapital Policies & Conditions'})).toBeVisible();
 	await expect(page.locator('.policy-consent-dialog')).toBeHidden();
 	await page.goto('/policies');
-	await expect(page.getByRole('heading',{name:'Aurevia Policies & Conditions'})).toBeVisible();
+	await expect(page.getByRole('heading',{name:'BtradeCapital Policies & Conditions'})).toBeVisible();
 	await expect(page.getByRole('heading',{name:'3. Account Verification and KYC'})).toBeVisible();
 	await expect(page.getByRole('heading',{name:'20. AI Assistant and Automated Information Disclosure'})).toBeVisible();
 	await expect(page.locator('.policy-consent-dialog')).toBeHidden();
@@ -535,7 +512,7 @@ test('terms and privacy policies remain readable to signed-out visitors',async({
 	await expect(page.locator('.policy-consent-dialog')).toBeHidden();
 });
 
-test('market ticker loops provider quotes and Aurevia logos navigate home on desktop and mobile',async({browser})=>{
+test('market ticker loops provider quotes and BtradeCapital logos navigate home on desktop and mobile',async({browser})=>{
 	for(const viewport of [{width:1440,height:900,reducedMotion:'no-preference' as const},{width:390,height:844,reducedMotion:'reduce' as const}]){
 		const context=await browser.newContext({viewport:{width:viewport.width,height:viewport.height},reducedMotion:viewport.reducedMotion});
 		try{
@@ -559,13 +536,13 @@ test('market ticker loops provider quotes and Aurevia logos navigate home on des
 			await page.goto('/login');
 			await waitForStartup(page);
 			const authLogo=page.locator('.auth-brand');
-			await expect(authLogo).toHaveAccessibleName('Aurevia EXCHANGE');
+			await expect(authLogo).toHaveAccessibleName('BtradeCapital');
 			await expect(authLogo).toHaveAttribute('href','/');
 			await authLogo.click();
 			await expect(page).toHaveURL('/');
 			const homeLogo=page.locator('.home-brand-lockup');
 			await expect(homeLogo).toHaveAttribute('href','/');
-			await expect(homeLogo).toHaveAccessibleName('Aurevia EXCHANGE');
+			await expect(homeLogo).toHaveAccessibleName('BtradeCapital');
 
 			await loginAs(page,process.env.AUREVIA_E2E_USER_EMAIL!,process.env.AUREVIA_E2E_USER_PASSWORD!);
 			await page.goto('/dashboard');
@@ -601,11 +578,11 @@ test('market ticker loops provider quotes and Aurevia logos navigate home on des
 			await expect(firstSet.locator('.global-market-ticker-group').first().locator('.global-market-update.is-stale')).toHaveCount(2);
 
 			const headerLogo=page.locator('.site-nav-user-shell .brand');
-			await expect(headerLogo).toHaveAttribute('aria-label','Aurevia Exchange home');
+			await expect(headerLogo).toHaveAttribute('aria-label','BtradeCapital home');
 			await headerLogo.click();
 			await expect(page).toHaveURL('/');
 			await expect(homeLogo).toHaveAttribute('href','/');
-			await expect(homeLogo).toHaveAccessibleName('Aurevia EXCHANGE');
+			await expect(homeLogo).toHaveAccessibleName('BtradeCapital');
 		}finally{
 			await context.close();
 		}
@@ -689,11 +666,11 @@ test('homepage clearly labels stock and crypto trading modes',async({page})=>{
 	const stocks=page.locator('.asset-item').filter({hasText:'Stock trading'}).first();
 	await expect(stocks).toContainText('DEMO');
 	await expect(stocks).toContainText('NVDA');
-	await expect(stocks).toContainText('Aurevia wallet-funded S2 execution');
+	await expect(stocks).toContainText('BtradeCapital wallet-funded S2 execution');
 	const crypto=page.locator('.asset-item').filter({hasText:'Crypto trading'}).first();
 	await expect(crypto).toContainText('BTC/USD');
 	await expect(crypto).toContainText('ETH/USD');
-	await expect(crypto).toContainText('Aurevia wallet-funded S2 execution');
+	await expect(crypto).toContainText('BtradeCapital wallet-funded S2 execution');
 });
 
 test.describe('theme preference across navigation and devices',()=>{
@@ -754,7 +731,7 @@ test('authenticated dashboard logo returns to Home without a URL parsing error',
 test('public disclosures explain financial-only Real accounts and Demo trading',async({page})=>{
 	await page.goto('/policies');
 	await expect(page.getByText(/Real accounts are financial accounts only and do not support trading, orders, or positions/)).toBeVisible();
-	await expect(page.getByText(/Trading functionality is available only in Demo mode/)).toBeVisible();
+	await expect(page.getByText(/Trading functionality is available only in Demo mode/).first()).toBeVisible();
 	await page.goto('/risk-disclosure');
 	await expect(page.getByText(/Demo trading results are practice activity and do not predict investment results or represent Real account funds/)).toBeVisible();
 	await page.goto('/privacy');

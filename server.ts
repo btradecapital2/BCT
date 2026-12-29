@@ -20,7 +20,7 @@ const handleStartupSignal=(signal:'SIGTERM'|'SIGINT')=>{
     activeShutdown(signal);
     return;
   }
-  console.log(`Aurevia server received ${signal}; shutting down gracefully.`);
+  console.log(`BtradeCapital server received ${signal}; shutting down gracefully.`);
   process.exit(0);
 };
 process.once('SIGTERM',()=>handleStartupSignal('SIGTERM'));
@@ -240,7 +240,7 @@ async function startServer(){
   const shutdown=(signal:'SIGTERM'|'SIGINT')=>{
     if(shuttingDown)return;
     shuttingDown=true;
-    console.log(`Aurevia development server received ${signal}; shutting down gracefully.`);
+    console.log(`BtradeCapital development server received ${signal}; shutting down gracefully.`);
     stopTwelveDataStream?.();
     stopAlpacaStream?.();
     io.close();
@@ -258,7 +258,7 @@ async function startServer(){
   };
   activeShutdown=shutdown;
   http.listen(port,host,()=>{
-    console.log(`Aurevia Exchange HTTP server listening on ${host}:${port}`);
+    console.log(`BtradeCapital HTTP server listening on ${host}:${port}`);
     void prepareApplication();
   });
 }

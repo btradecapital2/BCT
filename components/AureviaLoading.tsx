@@ -27,10 +27,10 @@ export default function AureviaLoading({
 			<span className="aurevia-loading-particle aurevia-loading-particle-one"/>
 			<span className="aurevia-loading-particle aurevia-loading-particle-two"/>
 			<span className="aurevia-loading-particle aurevia-loading-particle-three"/>
-			<Image src="/aurevia-logo.png" alt="" width={96} height={96} priority={variant==='screen'}/>
+			<Image src="/btradecapital-logo.png" alt="" width={96} height={96} priority={variant==='screen'}/>
 		</div>
 		<div className="aurevia-loading-copy">
-			<p className="aurevia-loading-wordmark">AUREVIA <span>EXCHANGE</span></p>
+			<p className="aurevia-loading-wordmark">BtradeCapital</p>
 			<p className="aurevia-loading-label">{label}</p>
 			{variant==='screen'&&<p className="aurevia-loading-detail">{detail}</p>}
 			{variant==='screen'&&<div className="aurevia-loading-track" aria-hidden="true"><span/></div>}

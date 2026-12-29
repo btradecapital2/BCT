@@ -458,7 +458,7 @@ export default function RegistrationExperience(){
 	if(success)return <main className="registration-success">
 		<section className="registration-success-card" role="status" aria-live="polite">
 			<span className="registration-success-icon"><CircleCheck size={26}/></span>
-			<p className="registration-eyebrow">AUREVIA EXCHANGE · REQUEST RECEIVED</p>
+			<p className="registration-eyebrow">BtradeCapital · REQUEST RECEIVED</p>
 			<h1>Request received.</h1>
 			<p>If the details can be used for an account, continue to sign in. After signing in, verify your email and optional phone in Settings &gt; Account Details. Contact verification is not required to sign in. If you already have an account, reset your password if needed.</p>
 			<Link className="registration-primary-button" href="/login">Continue to sign in <ArrowRight size={16}/></Link>
@@ -471,16 +471,16 @@ export default function RegistrationExperience(){
 	return <main className="registration-app">
 		<header className="registration-mobile-header">
 			<Link href="/" className="registration-brand">
-				<Image src="/aurevia-logo.png" alt="" width={39} height={39}/>
-				<span><b>BtradeCapital</b><small>EXCHANGE</small></span>
+				<Image src="/btradecapital-logo.png" alt="" width={39} height={39}/>
+				<span><b>BtradeCapital</b></span>
 			</Link>
 			<Link href="/login" className="registration-login-link">Sign in</Link>
 		</header>
 		<div className="registration-layout">
 			<aside className="registration-intro" aria-label="About BtradeCapital account setup">
 				<Link href="/" className="registration-brand registration-desktop-brand">
-					<Image src="/aurevia-logo.png" alt="" width={48} height={48}/>
-					<span><b>BtradeCapital</b><small>EXCHANGE</small></span>
+					<Image src="/btradecapital-logo.png" alt="" width={48} height={48}/>
+					<span><b>BtradeCapital</b></span>
 				</Link>
 				<div className="registration-intro-copy">
 					<h1>Welcome to<br/><span>BtradeCapital.</span></h1>

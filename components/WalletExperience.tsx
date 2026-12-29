@@ -390,7 +390,7 @@ export default function WalletExperience(){
 	}
 
 	return <><Nav/><main className="account-page wallet-premium-page" data-wallet-view={workflow?'workflow':'overview'}>
-		<header className="wallet-page-heading"><div><span className="wallet-eyebrow">{data.accountMode} ACCOUNT · PRIVATE WALLET</span><h1>{workflow?`${type==='DEPOSIT'?'Deposit':'Withdraw'} funds`:'Wallet'}</h1></div><div className="wallet-heading-actions"><span className={`status-pill ${data.accountMode==='DEMO'?'mode-demo':'mode-real'}`}>{data.accountMode==='DEMO'?'Demo · VIRTUAL':'Real · LEDGER'}</span><button type="button" className="wallet-refresh" aria-label="Refresh wallet" title="Refresh wallet" onClick={()=>void load(true)} disabled={loading}><RefreshCw size={16}/></button></div></header>
+		<header className="wallet-page-heading"><div><span className="wallet-eyebrow">{data.accountMode} ACCOUNT · PRIVATE WALLET</span><h1>{workflow?`${type==='DEPOSIT'?'Deposit':'Withdraw'} funds`:'Wallet'}</h1></div><div className="wallet-heading-actions"><span className={`status-pill ${data.accountMode==='DEMO'?'mode-demo':'mode-real'}`}>{data.accountMode==='DEMO'?'DEMO · VIRTUAL':'REAL · LEDGER'}</span><button type="button" className="wallet-refresh" aria-label="Refresh wallet" title="Refresh wallet" onClick={()=>void load(true)} disabled={loading}><RefreshCw size={16}/></button></div></header>
 		{submittedStatusNotice&&<StatusNotice {...submittedStatusNotice}/>}
 		{workflow&&<section className="wallet-workflow-balance account-panel card" aria-label="Wallet balance">
 			<span>Available balance</span>
@@ -407,13 +407,13 @@ export default function WalletExperience(){
 			<section className="wallet-balance-panel wallet-signature-card">
 				<div className="wallet-signature-brand">
 					<span className="wallet-brand-mark" aria-hidden="true">A</span>
-					<span className="wallet-brand-copy"><strong>AUREVIA</strong><small>INVEST</small></span>
+					<span className="wallet-brand-copy"><strong>BTRADECAPITAL</strong><small>INVEST</small></span>
 					<span className="wallet-secure-label"><ShieldCheck size={14} aria-hidden="true"/> ACCOUNT WALLET</span>
 				</div>
 				<div className="wallet-card-art" aria-hidden="true">
 					<div className="wallet-art-plate wallet-art-plate-back"><span/></div>
 					<div className="wallet-art-plate wallet-art-plate-front"><span className="wallet-art-chip"/><span className="wallet-art-mark">A</span><i/><i/></div>
-					<div className="wallet-art-pocket"><span>AUREVIA · INVEST</span></div>
+					<div className="wallet-art-pocket"><span>BTRADECAPITAL · INVEST</span></div>
 				</div>
 				<div className="wallet-balance-heading"><span className="wallet-eyebrow">{data.accountMode} BALANCE · {displayCurrency} DISPLAY</span><div className="flex items-center gap-2"><label className="wallet-display-currency">Currency<select aria-label="Wallet display currency" className="input" value={displayCurrency} onChange={event=>void updateDisplayCurrency(event.target.value)}>{DISPLAY_CURRENCIES.map(code=><option key={code}>{code}</option>)}</select></label><button type="button" className="wallet-balance-toggle" aria-label={balanceVisible?'Hide balance':'Show balance'} aria-pressed={!balanceVisible} onClick={()=>setBalanceVisible(value=>!value)}>{balanceVisible?<EyeOff size={16}/>:<Eye size={16}/>}<span>{balanceVisible?'Hide':'Show'}</span></button></div></div>
 				<div className="wallet-balance-caption">Available balance</div>

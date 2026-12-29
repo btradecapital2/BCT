@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BtradeCapital">
+  <defs>
+    <linearGradient id="gold" x1="82" y1="72" x2="430" y2="438" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#FFF1B3"/>
+      <stop offset=".22" stop-color="#E7C46F"/>
+      <stop offset=".55" stop-color="#B88A3A"/>
+      <stop offset=".78" stop-color="#F1D887"/>
+      <stop offset="1" stop-color="#8A5D1E"/>
+    </linearGradient>
+    <linearGradient id="field" x1="72" y1="46" x2="420" y2="458" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#17362B"/>
+      <stop offset=".55" stop-color="#07110D"/>
+      <stop offset="1" stop-color="#020806"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="256" r="238" fill="url(#field)" stroke="#C79A48" stroke-width="10"/>
+  <circle cx="256" cy="256" r="214" fill="none" stroke="#F2D88B" stroke-opacity=".42" stroke-width="3"/>
+  <path d="M156 116h116c63 0 101 28 101 78 0 31-17 54-45 67 36 11 57 38 57 76 0 56-42 89-112 89H156V116Zm72 62v55h40c25 0 39-9 39-28 0-18-14-27-39-27h-40Zm0 112v58h48c29 0 44-10 44-29 0-20-15-29-44-29h-48Z" fill="url(#gold)" stroke="#FFF1B4" stroke-opacity=".32" stroke-width="3"/>
+  <path d="M98 256h42" stroke="#C79A48" stroke-width="10" stroke-linecap="round"/>
+  <path d="M372 256h42" stroke="#C79A48" stroke-width="10" stroke-linecap="round"/>
+</svg>

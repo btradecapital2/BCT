@@ -266,7 +266,7 @@ export default function AdminDashboard(){
 
 	return <main className="account-page admin-dashboard-page">
 		<header className="admin-dashboard-heading">
-			<div><nav className="admin-dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/admin">Home</Link><span>/</span><span>Dashboards</span><span>/</span><span aria-current="page">CRM Dashboard</span></nav><p className="admin-eyebrow">AUREVIA EXCHANGE · CUSTOMER OPERATIONS</p><h1>CRM Dashboard</h1><p>Live customer, account, and platform activity.</p></div>
+			<div><nav className="admin-dashboard-breadcrumb" aria-label="Breadcrumb"><Link href="/admin">Home</Link><span>/</span><span>Dashboards</span><span>/</span><span aria-current="page">CRM Dashboard</span></nav><p className="admin-eyebrow">BtradeCapital · CUSTOMER OPERATIONS</p><h1>CRM Dashboard</h1><p>Live customer, account, and platform activity.</p></div>
 			<div className="admin-dashboard-header-actions">
 				<nav className="admin-dashboard-shortcuts" aria-label="Administrator dashboard shortcuts">
 					<Link href="/admin/users" title="Users" aria-label="Users"><UsersRound size={15}/></Link>

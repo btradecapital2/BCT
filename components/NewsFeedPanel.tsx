@@ -177,7 +177,7 @@ export default function NewsFeedPanel({compact=false}:{compact?:boolean}){
 				<header className="news-tv-header">
 					<div className="news-tv-brand">
 						<span className="news-tv-icon"><MonitorPlay size={20} aria-hidden="true"/></span>
-						<div><p>THE AUREVIA NETWORK</p><h2>BtradeCapital TV</h2></div>
+						<div><p>THE BTRADECAPITAL NETWORK</p><h2>BtradeCapital TV</h2></div>
 					</div>
 					<span className="news-tv-badge"><span aria-hidden="true"/> {featuredItem?'WATCH IN PLATFORM':'NETWORK STATUS'}</span>
 				</header>
@@ -230,7 +230,7 @@ export default function NewsFeedPanel({compact=false}:{compact?:boolean}){
 						<div className="news-tv-screen">
 							{tvError?<div className="news-tv-empty" role="alert"><MonitorPlay size={24}/><strong>TV schedule is unavailable</strong><p>{tvError}</p><button type="button" className="btn bg-white/10" onClick={()=>setTvRetry(value=>value+1)}>Retry TV schedule</button></div>:tvLoading?<p className="news-feed-state" role="status">Loading TV programmes…</p>:<NewsTVTestimonials/>}
 						</div>
-						<aside className="news-tv-details"><p className="news-tv-eyebrow">AUREVIA NETWORK</p><h3>Client stories, market briefings and updates</h3><p className="news-tv-summary">BtradeCapital TV plays published news videos when available and rotates approved client testimonies when no video programme is on the schedule.</p><div className="news-tv-meta"><span>{tvLoading?'Loading programmes…':`${mediaItems.length} playable programmes`}</span><span>{data?.sources.length||0} configured sources</span></div><a className="news-tv-source-link" href="/client-stories">View all client testimonies <ExternalLink size={13} aria-hidden="true"/></a></aside>
+						<aside className="news-tv-details"><p className="news-tv-eyebrow">BTRADECAPITAL NETWORK</p><h3>Client stories, market briefings and updates</h3><p className="news-tv-summary">BtradeCapital TV plays published news videos when available and rotates approved client testimonies when no video programme is on the schedule.</p><div className="news-tv-meta"><span>{tvLoading?'Loading programmes…':`${mediaItems.length} playable programmes`}</span><span>{data?.sources.length||0} configured sources</span></div><a className="news-tv-source-link" href="/client-stories">View all client testimonies <ExternalLink size={13} aria-hidden="true"/></a></aside>
 					</div>
 				)}
 			</section>

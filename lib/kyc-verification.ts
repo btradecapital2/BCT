@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
-import {hasMatchingFileExtension} from '@/lib/private-storage';
+import {hasMatchingFileExtension} from '@/lib/file-extension';
 
 export const kycConsentVersion='aurevia-verify-2026-11';
 export const kycRegistryVersion='aurevia-document-registry-v1';

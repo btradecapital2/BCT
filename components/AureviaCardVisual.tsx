@@ -58,7 +58,7 @@ export default function AureviaCardVisual({designTier,cardholderName,maskedPan='
 					<div className={`aurevia-card-texture aurevia-card-texture--${designTier.toLowerCase()}`} aria-hidden="true"/>
 					<div className="aurevia-card-sheen" aria-hidden="true"/>
 					<div className="aurevia-card-top">
-						<span className="aurevia-card-brand">AUREVIA</span>
+						<span className="aurevia-card-brand">BTRADECAPITAL</span>
 						<span className="aurevia-card-tier">{displayName}</span>
 					</div>
 					<div className="aurevia-card-chip-row" aria-hidden="true">
@@ -66,7 +66,7 @@ export default function AureviaCardVisual({designTier,cardholderName,maskedPan='
 						<span className="aurevia-card-contactless" aria-label="Contactless-style visual">)))</span>
 					</div>
 					<p className="aurevia-card-pan">{maskedPan}</p>
-					<p className="aurevia-card-platform-label">AUREVIA DIGITAL · IN-PLATFORM ONLY</p>
+					<p className="aurevia-card-platform-label">BTRADECAPITAL DIGITAL · IN-PLATFORM ONLY</p>
 					<div className="aurevia-card-bottom">
 						<div>
 							<span className="aurevia-card-label">Cardholder</span>
@@ -85,7 +85,7 @@ export default function AureviaCardVisual({designTier,cardholderName,maskedPan='
 						<div className="aurevia-card-signature"><span>AUTHORIZED SIGNATURE</span><b>•••• ••••</b></div>
 						<div className="aurevia-card-hologram" aria-hidden="true">A</div>
 					</div>
-					<div className="aurevia-card-back-brand"><strong>AUREVIA</strong><span>EXCHANGE</span></div>
+					<div className="aurevia-card-back-brand"><strong>BTRADECAPITAL</strong></div>
 					<p className="aurevia-card-back-note">Virtual account card · For in-platform use only</p>
 				</div>
 			</div>

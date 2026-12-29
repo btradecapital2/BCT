@@ -147,6 +147,18 @@ describe('market-data provider adapters',()=>{
 		expect(fetcher.mock.calls[0][1]?.headers).toMatchObject({Authorization:`Token ${key}`});
 	});
 
+	it('uses Tiingo tngoLast when the IEX last-sale field is null',async()=>{
+		const fetcher=vi.fn().mockResolvedValue(new Response(JSON.stringify([{
+			ticker:'AAPL',timestamp:new Date().toISOString(),
+			tngoLast:192.5,prevClose:190,open:191,high:193,low:190,volume:1000,
+		}]),{status:200}));
+		const provider=new TiingoMarketProvider({apiKey:'tiingo-test-secret',fetcher});
+
+		await expect(provider.getQuote(asset)).resolves.toMatchObject({
+			price:192.5,change:2.5,source:'Tiingo',
+		});
+	});
+
 	it('rejects Tiingo symbol mismatches and invalid top-of-book values',async()=>{
 		const mismatch=new TiingoMarketProvider({apiKey:'tiingo-test-secret',fetcher:vi.fn().mockResolvedValue(
 			new Response(JSON.stringify([{ticker:'MSFT',timestamp:new Date().toISOString(),last:192.5,prevClose:190}]),{status:200}),

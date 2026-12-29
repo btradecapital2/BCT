@@ -1,4 +1,4 @@
-export type MarketAssetType='INDEX'|'STOCK'|'FOREX'|'CRYPTO';
+export type MarketAssetType='INDEX'|'STOCK'|'FOREX'|'CRYPTO'|'METAL'|'COMMODITY';
 
 export type LiveMarketAsset={
 	id:string;
@@ -58,6 +58,12 @@ export const MARKET_ASSETS:LiveMarketAsset[]=[
 	{id:'XRP',ticker:'XRP-USD',name:'XRP USD',type:'CRYPTO',currency:'USD'},
 	{id:'BNB',ticker:'BNB-USD',name:'BNB USD',type:'CRYPTO',currency:'USD'},
 	{id:'DOGE',ticker:'DOGE-USD',name:'Dogecoin USD',type:'CRYPTO',currency:'USD'},
+	{id:'ADA',ticker:'ADA-USD',name:'Cardano USD',type:'CRYPTO',currency:'USD'},
+	{id:'AVAX',ticker:'AVAX-USD',name:'Avalanche USD',type:'CRYPTO',currency:'USD'},
+	{id:'LINK',ticker:'LINK-USD',name:'Chainlink USD',type:'CRYPTO',currency:'USD'},
+	{id:'LTC',ticker:'LTC-USD',name:'Litecoin USD',type:'CRYPTO',currency:'USD'},
+	{id:'DOT',ticker:'DOT-USD',name:'Polkadot USD',type:'CRYPTO',currency:'USD'},
+	{id:'SHIB',ticker:'SHIB-USD',name:'Shiba Inu USD',type:'CRYPTO',currency:'USD'},
 	{id:'EURUSD',ticker:'EURUSD=X',name:'Euro / US Dollar',type:'FOREX',currency:'USD'},
 	{id:'GBPUSD',ticker:'GBPUSD=X',name:'British Pound / US Dollar',type:'FOREX',currency:'USD'},
 	{id:'USDJPY',ticker:'USDJPY=X',name:'US Dollar / Japanese Yen',type:'FOREX',currency:'JPY'},
@@ -84,6 +90,11 @@ export const MARKET_ASSETS:LiveMarketAsset[]=[
 	{id:'QQQ',ticker:'QQQ',name:'Invesco QQQ Trust',type:'STOCK',currency:'USD'},
 	{id:'DIA',ticker:'DIA',name:'SPDR Dow Jones Industrial Average ETF Trust',type:'STOCK',currency:'USD'},
 	{id:'IWM',ticker:'IWM',name:'iShares Russell 2000 ETF',type:'STOCK',currency:'USD'},
+	{id:'XAU',ticker:'GC=F',name:'Gold Futures',type:'METAL',currency:'USD'},
+	{id:'XAG',ticker:'SI=F',name:'Silver Futures',type:'METAL',currency:'USD'},
+	{id:'WTI',ticker:'CL=F',name:'WTI Crude Oil Futures',type:'COMMODITY',currency:'USD'},
+	{id:'BRENT',ticker:'BZ=F',name:'Brent Crude Oil Futures',type:'COMMODITY',currency:'USD'},
+	{id:'COPPER',ticker:'HG=F',name:'Copper Futures',type:'COMMODITY',currency:'USD'},
 ];
 
 export const DEFAULT_WATCHLIST=['BTC','ETH','AAPL','MSFT','NVDA','AMZN','GOOGL','TSLA'];

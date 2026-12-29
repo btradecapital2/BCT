@@ -5,7 +5,7 @@ export function generateTotpSecret() {
   return generateSecret();
 }
 
-export function buildTotpUri(secret: string, email: string, issuer = 'BtradeCapital Exchange') {
+export function buildTotpUri(secret: string, email: string, issuer = 'BtradeCapital') {
   return generateURI({ issuer, label: email, secret });
 }
 

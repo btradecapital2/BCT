@@ -40,8 +40,8 @@ export default function ResetPassword(){
 		<main className="auth-scene">
 			<section className="auth-card auth-recovery-card" aria-labelledby="reset-title">
 				<Link href="/" className="auth-brand">
-					<Image src="/aurevia-logo.png" alt="" width={52} height={52} priority/>
-					<span className="brand-copy"><strong>BtradeCapital</strong><small>EXCHANGE</small></span>
+					<Image src="/btradecapital-logo.png" alt="" width={52} height={52} priority/>
+					<span className="brand-copy"><strong>BtradeCapital</strong></span>
 				</Link>
 				<span className="recovery-icon"><KeyRound size={21} aria-hidden="true"/></span>
 				<p className="account-kicker">ACCOUNT RECOVERY</p>

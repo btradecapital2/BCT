@@ -38,6 +38,21 @@ describe('market catalogue route',()=>{
 		expect(mocks.getQuote).toHaveBeenCalledWith(expect.objectContaining({id:'AAPL'}),expect.any(Object));
 	});
 
+	it('labels stale provider quotes as delayed rather than live',async()=>{
+		mocks.getQuote.mockResolvedValueOnce({
+			price:200,previousClose:198,change:2,changePercent:1.01,updatedAt:'2026-12-01T12:00:00.000Z',
+			source:'Twelve Data',isStale:true,staleReason:'Provider quote is older than thirty seconds.',
+		});
+
+		const response=await GET();
+		const [instrument]=await response.json();
+
+		expect(instrument).toMatchObject({
+			symbol:'AAPL',price:200,dataMode:'DELAYED',marketStatus:'DELAYED',isStale:true,
+			statusReason:'Provider quote is older than thirty seconds.',
+		});
+	});
+
 	it('preserves enabled instruments outside the internal supported catalogue',async()=>{
 		mocks.getMarket.mockResolvedValueOnce([{
 			id:'custom-instrument',symbol:'CUSTOM',price:100,name:'Custom',updatedAt:new Date('2026-01-01T00:00:00Z'),

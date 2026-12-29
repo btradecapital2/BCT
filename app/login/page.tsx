@@ -127,8 +127,8 @@ export default function Login(){
 
 	return <><Nav/><main className="auth-scene auth-signin-scene"><div className="auth-signin-layout">
 		<aside className="auth-signin-story">
-			<Link href="/" className="auth-brand"><Image src="/aurevia-logo.png" alt="" width={52} height={52} priority/><span className="brand-copy"><strong>BtradeCapital</strong><small>EXCHANGE</small></span></Link>
-			<p className="account-kicker">PRIVATE CLIENT ACCESS · AUREVIA EXCHANGE</p>
+			<Link href="/" className="auth-brand"><Image src="/btradecapital-logo.png" alt="" width={52} height={52} priority/><span className="brand-copy"><strong>BtradeCapital</strong></span></Link>
+			<p className="account-kicker">PRIVATE CLIENT ACCESS · BtradeCapital</p>
 			<div className="auth-signin-market" aria-hidden="true">
 				<div className="auth-signin-market-heading"><span>MARKET OVERVIEW</span><span>ILLUSTRATIVE</span></div>
 				<svg viewBox="0 0 520 132" preserveAspectRatio="none"><path d="M0 104 48 96 81 101 124 72 161 82 204 58 242 66 284 40 321 48 362 27 399 34 442 15 480 23 520 9" fill="none" stroke="currentColor" strokeWidth="2"/><path d="M0 104 48 96 81 101 124 72 161 82 204 58 242 66 284 40 321 48 362 27 399 34 442 15 480 23 520 9V132H0Z" fill="url(#signin-market-fill)" opacity=".16"/><defs><linearGradient id="signin-market-fill" x1="0" x2="0" y1="0" y2="1"><stop stopColor="currentColor"/><stop offset="1" stopColor="currentColor" stopOpacity="0"/></linearGradient></defs></svg>

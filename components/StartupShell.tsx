@@ -4,9 +4,7 @@ import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {MouseEvent,ReactNode} from 'react';
 import {usePathname} from 'next/navigation';
 import AureviaLoading from '@/components/AureviaLoading';
-import AureviaStartup from '@/components/AureviaStartup';
 
-const introExitDurationMs=450;
 const navigationLoaderDelayMs=250;
 const navigationLoaderTimeoutMs=8_000;
 
@@ -15,10 +13,7 @@ export default function StartupShell({children}:{children:ReactNode}){
 	const currentPath=useRef(pathname);
 	const navigationLoaderTimer=useRef<number|undefined>(undefined);
 	const navigationTimeoutTimer=useRef<number|undefined>(undefined);
-	const introExitTimer=useRef<number|undefined>(undefined);
 	const [showPageTransition,setShowPageTransition]=useState(false);
-	const [showIntro,setShowIntro]=useState(false);
-	const [isIntroExiting,setIsIntroExiting]=useState(false);
 
 	const clearNavigationTimers=useCallback(()=>{
 		if(navigationLoaderTimer.current!==undefined)window.clearTimeout(navigationLoaderTimer.current);
@@ -44,47 +39,6 @@ export default function StartupShell({children}:{children:ReactNode}){
 		if(anchor.origin!==window.location.origin||anchor.pathname===window.location.pathname)return;
 		startNavigation();
 	},[startNavigation]);
-
-	const completeIntro=useCallback(()=>{
-		delete document.documentElement.dataset.aureviaIntroPending;
-		setShowIntro(false);
-		setIsIntroExiting(false);
-		introExitTimer.current=undefined;
-	},[]);
-
-	const finishIntro=useCallback(()=>{
-		if(introExitTimer.current!==undefined)return;
-		setIsIntroExiting(true);
-		introExitTimer.current=window.setTimeout(completeIntro,introExitDurationMs);
-	},[completeIntro]);
-
-	const replayIntro=useCallback(()=>{
-		if(introExitTimer.current!==undefined)window.clearTimeout(introExitTimer.current);
-		introExitTimer.current=undefined;
-		document.documentElement.dataset.aureviaIntroPending='true';
-		setIsIntroExiting(false);
-		setShowIntro(true);
-	},[]);
-
-	useLayoutEffect(()=>{
-		if(introExitTimer.current!==undefined)window.clearTimeout(introExitTimer.current);
-		introExitTimer.current=undefined;
-		setIsIntroExiting(false);
-		if(pathname!=='/'){
-			setShowIntro(false);
-			delete document.documentElement.dataset.aureviaIntroPending;
-			return;
-		}
-		if(window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-			delete document.documentElement.dataset.aureviaIntroPending;
-			setShowIntro(false);
-			return;
-		}
-		delete document.documentElement.dataset.aureviaIntroPending;
-		setShowIntro(false);
-	},[pathname]);
-
-	useEffect(()=>()=>{if(introExitTimer.current!==undefined)window.clearTimeout(introExitTimer.current)},[]);
 
 	// Shared cinematic scroll interactions across signed-in, public, and admin workspaces.
 	useEffect(()=>{
@@ -214,11 +168,10 @@ export default function StartupShell({children}:{children:ReactNode}){
 	return <div className="app-shell" onClickCapture={handleNavigationClick}>
 		<div className="aurevia-scroll-progress" aria-hidden="true"/>
 		<div className="scene-depth" aria-hidden="true"/>
-		<div className="scene-content"><div inert={showIntro} aria-hidden={showIntro}>{children}</div>
+		<div className="scene-content"><div aria-hidden={false}>{children}</div>
 			{showPageTransition&&<div className="page-transition-loader">
 				<AureviaLoading variant="inline" label="Loading the next page"/>
 			</div>}
-			{pathname==='/'&&<AureviaStartup isVisible={showIntro} isExiting={isIntroExiting} onSkip={finishIntro} onReplay={replayIntro}/>}
 		</div>
 	</div>;
 }

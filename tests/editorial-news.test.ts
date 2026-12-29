@@ -12,8 +12,6 @@ describe('editorial news media links',()=>{
 		expect(editorialMediaSource('https://youtu.be/AbCdEf_1234')).toEqual({kind:'embed',url:'https://www.youtube-nocookie.com/embed/AbCdEf_1234?autoplay=1&mute=1&playsinline=1'});
 		expect(editorialMediaSource('https://vimeo.com/123456')).toEqual({kind:'embed',url:'https://player.vimeo.com/video/123456?autoplay=1&muted=1&playsinline=1'});
 		expect(editorialMediaSource('https://media.example/video.mp4?token=sample')).toEqual({kind:'video',url:'https://media.example/video.mp4?token=sample'});
-		expect(editorialMediaSource('/Videos/aurevia-intro-desktop.mp4')).toEqual({kind:'video',url:'/Videos/aurevia-intro-desktop.mp4'});
-		expect(validateEditorialUrl('/Videos/aurevia-intro-desktop.mp4')).toBe('/Videos/aurevia-intro-desktop.mp4');
 	});
 
 	it('rejects insecure or credential-bearing publication URLs',()=>{

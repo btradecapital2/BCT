@@ -11,7 +11,7 @@ const pathways=[
 
 export default function Education(){
 	return <><Nav/><main className="account-page education-hub-page">
-		<header className="education-hub-heading"><div><span className="account-kicker">AUREVIA · LEARNING CENTER</span><h1>Education</h1><span className="education-updated">Education resource · Updated November 2026</span></div><div className="education-heading-mark" aria-hidden="true"><BookOpen size={31}/><span>LEARN<br/>WITH CLARITY</span></div></header>
+		<header className="education-hub-heading"><div><span className="account-kicker">BTRADECAPITAL · LEARNING CENTER</span><h1>Education</h1><span className="education-updated">Education resource · Updated November 2026</span></div><div className="education-heading-mark" aria-hidden="true"><BookOpen size={31}/><span>LEARN<br/>WITH CLARITY</span></div></header>
 
 		<section className="education-route-map" aria-label="Learning pathways">
 			<div className="education-route-map-heading"><span>YOUR LEARNING PATH</span><small>Explore in any order</small></div>

@@ -150,7 +150,7 @@ export default function PolicyConsentGate({children,initialUserId}:{children:Rea
 		onCancel={event=>event.preventDefault()}
 	>
 		<div className="policy-consent-content">
-			<p className="policy-consent-eyebrow">AUREVIA EXCHANGE</p>
+			<p className="policy-consent-eyebrow">BtradeCapital</p>
 			<h2 id="policy-consent-title">Review current policies</h2>
 			<p id="policy-consent-description">Accept the current BtradeCapital Policies & Conditions, separate Privacy Policy, and any required disclosures listed below to continue. Previously accepted versions remain recorded in your account.</p>
 			<div className="policy-consent-links">{outstanding.map(document=><Link key={`${document.documentKey}:${document.version}`} href={document.href}>{document.title} · v{document.version}</Link>)}<Link href="/legal-centre">Legal Centre · version history and acceptance status</Link></div>

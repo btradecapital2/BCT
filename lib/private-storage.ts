@@ -2,6 +2,9 @@ import 'server-only';
 import {randomUUID} from 'node:crypto';
 import {getServerConfiguration} from './config/env';
 import {supabaseApiKeyHeaders} from './supabase-api-key-headers';
+import {hasMatchingFileExtension} from './file-extension';
+
+export {hasMatchingFileExtension} from './file-extension';
 
 export type PrivateStorageArea='kyc'|'avatar'|'adminAvatar'|'receipt'|'support'|'clientStory'|'story'|'tax'|'userDocument'|'companyDocument'|'contract';
 
@@ -136,11 +139,6 @@ export function createPrivateObjectKey(area:PrivateStorageArea,ownerId:string,co
 	return `${ownerId}/${randomUUID()}.${extensionByMime[contentType]}`;
 }
 
-export function hasMatchingFileExtension(filename:string,contentType:string){
-	const expected=extensionByMime[contentType];
-	const actual=/\.([A-Za-z0-9]+)$/.exec(filename.trim())?.[1]?.toLowerCase();
-	return !!expected&&(actual===expected||(contentType==='image/jpeg'&&actual==='jpeg'));
-}
 
 async function storageTarget(area:PrivateStorageArea,key:string,bucketOverride?:string){
 	if(area==='kyc'&&key.startsWith(`${kycEvidencePrefix}/`)){

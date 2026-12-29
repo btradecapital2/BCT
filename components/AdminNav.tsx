@@ -176,8 +176,8 @@ export default function AdminNav(){
 		{open&&<button type="button" className="admin-sidebar-backdrop" aria-label="Close admin navigation" onClick={close}/>}
 		<aside className={`admin-sidebar ${open?'is-open':''}`}>
 			<Link href="/" className="admin-brand" onClick={close}>
-				<span className="admin-brand-mark"><Image src="/aurevia-logo.png" alt="" width={34} height={34}/></span>
-				<span className="admin-brand-type"><b>AUREVIA</b><small>INVEST · ADMIN</small></span>
+				<span className="admin-brand-mark"><Image src="/btradecapital-logo.png" alt="" width={34} height={34}/></span>
+				<span className="admin-brand-type"><b>BTRADECAPITAL</b><small>INVEST · ADMIN</small></span>
 			</Link>
 			<nav id="admin-navigation" aria-label="Administrator navigation" className="admin-sidebar-navigation">
 				{status==='loading'?<p className="admin-nav-loading" role="status">Restoring administrator session…</p>:isAdmin?<div className="admin-command-groups">{groups.map(group=><section className="admin-command-group" key={group.title} aria-label={group.title}>

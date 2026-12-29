@@ -64,11 +64,11 @@ describe('order route mode separation',()=>{
 		expect(mocks.placeOrder).not.toHaveBeenCalled();
 	});
 
-	it('rejects REAL orders before they reach the trading service',async()=>{
+	it.each(['BUY','SELL'] as const)('rejects REAL %s orders before they reach the trading service',async side=>{
 		mocks.requireUser.mockResolvedValue({id:'user-1',accountMode:AccountMode.REAL});
 		mocks.findUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE',role:'USER'});
-		const response=await POST(request());
-		expect(response.status).toBe(503);
+		const response=await POST(new Request('http://localhost/api/orders',{method:'POST',headers:{'content-type':'application/json','Idempotency-Key':'route-order-key-001'},body:JSON.stringify({...payload,side})}));
+		expect(response.status).toBe(403);
 		expect(mocks.placeOrder).not.toHaveBeenCalled();
 		expect(await response.json()).toMatchObject({error:'REAL trading is unavailable. Use Real account services for deposits, withdrawals, and wallet transactions.'});
 	});
@@ -93,38 +93,20 @@ describe('order route mode separation',()=>{
 
 	it('keeps provider account and execution identifiers out of customer order responses',async()=>{
 		mocks.findUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE',role:'USER'});
-		mocks.orderFindMany.mockResolvedValue([{
-			id:'order-1',userId:'user-1',accountMode:AccountMode.REAL,providerName:'alpaca-paper',providerAccountId:'paper-account-secret',
-			providerOrderId:'broker-order-id',providerClientOrderId:'client-order-id',providerStatus:'filled',providerReservedAmount:'100',
-			reconciliationStatus:'CONFIRMED_BY_EXTERNAL_PROVIDER',reconciledAt:new Date(),idempotencyKey:'private-idempotency-key',
-			status:'FILLED',instrument:{symbol:'AAPL'},executions:[{id:'execution-1',providerExecutionId:'provider-execution-id',providerOrderId:'broker-order-id',quantity:'1'}],
-		}]);
-
 		const response=await GET(listRequest());
 		const orders=await response.json();
-
 		expect(response.status).toBe(200);
-		expect(orders[0]).not.toHaveProperty('providerName');
-		expect(orders[0]).not.toHaveProperty('providerAccountId');
-		expect(orders[0]).not.toHaveProperty('providerOrderId');
-		expect(orders[0]).not.toHaveProperty('idempotencyKey');
-		expect(orders[0].executions[0]).not.toHaveProperty('providerExecutionId');
-		expect(JSON.stringify(orders)).not.toContain('paper-account-secret');
+		expect(orders).toEqual([]);
+		expect(mocks.orderFindMany).not.toHaveBeenCalled();
 	});
 
 	it('marks an unposted confirmed fill as requiring review without exposing reconciliation metadata',async()=>{
 		mocks.findUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE',role:'USER'});
-		mocks.orderFindMany.mockResolvedValue([{
-			id:'order-1',userId:'user-1',accountMode:AccountMode.REAL,status:'FILLED',filledQuantity:'0',
-			reconciliationStatus:'RECONCILIATION_REQUIRED',providerStatus:'filled',instrument:{symbol:'AAPL'},executions:[],
-		}]);
-
 		const response=await GET(listRequest());
 		const orders=await response.json();
-
-		expect(orders[0]).toMatchObject({status:'REQUIRES_REVIEW',reviewRequired:true});
-		expect(orders[0]).not.toHaveProperty('reconciliationStatus');
-		expect(orders[0]).not.toHaveProperty('providerStatus');
+		expect(response.status).toBe(200);
+		expect(orders).toEqual([]);
+		expect(mocks.orderFindMany).not.toHaveBeenCalled();
 	});
 
 	it('does not misreport an order-store failure as an authentication failure',async()=>{

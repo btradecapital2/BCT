@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {NotificationType} from '@prisma/client';
 import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
 
@@ -9,7 +10,7 @@ export async function GET(){
 		const user=await requireUser();
 		const account=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
 		if(!account||account.status!=='ACTIVE')return NextResponse.json({error:'Unauthorized'},{status:401});
-		const modeWhere={userId:user.id,OR:[{accountMode:account.accountMode},{accountMode:null}]};
+		const modeWhere={userId:user.id,...(account.accountMode==='REAL'?{type:{not:NotificationType.TRADE}}:{}),OR:[{accountMode:account.accountMode},{accountMode:null}]};
 		const [unreadCount,latestUnread]=await Promise.all([
 			db.notification.count({where:{...modeWhere,isRead:false,archivedAt:null}}),
 			db.notification.findFirst({where:{...modeWhere,isRead:false,archivedAt:null},orderBy:{createdAt:'desc'},select:{createdAt:true}}),

@@ -1,5 +1,6 @@
 import {AccountMode,EntryType,Prisma} from '@prisma/client';
 import {db} from '@/lib/db';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 export async function getWalletLedgerActivity(userId:string,accountMode:AccountMode,take=100){
 	const accounts=await db.ledgerAccount.findMany({
@@ -9,7 +10,7 @@ export async function getWalletLedgerActivity(userId:string,accountMode:AccountM
 	const accountIds=accounts.map(account=>account.id);
 	if(!accountIds.length)return [];
 	const transactions=await db.ledgerTransaction.findMany({
-		where:{accountMode,entries:{some:{accountId:{in:accountIds}}}},
+		where:{accountMode,...(accountMode===AccountMode.REAL?realTradeLedgerExclusion:{}),entries:{some:{accountId:{in:accountIds}}}},
 		orderBy:{createdAt:'desc'},
 		take,
 		select:{

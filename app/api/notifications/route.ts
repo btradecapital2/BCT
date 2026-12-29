@@ -57,7 +57,7 @@ export async function GET(req:Request){
 				...(activeNoticeRefs.length?[{relatedEntity:'MANAGED_NOTICE_CRITICAL',relatedId:{in:activeNoticeRefs}}]:[]),
 			],
 		};
-		const modeWhere={userId:user.id,OR:[{accountMode:account.accountMode},{accountMode:null}],AND:[
+		const modeWhere={userId:user.id,...(account.accountMode==='REAL'?{type:{not:NotificationType.TRADE}}:{}),OR:[{accountMode:account.accountMode},{accountMode:null}],AND:[
 			visibleManagedNoticeFilter,
 			visibleAnnouncementFilter,
 			...(hiddenIds.length?[{id:{notIn:hiddenIds}}]:[]),
@@ -110,7 +110,7 @@ export async function PATCH(req:Request){
 		const account=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
 		if(!account||account.status!=='ACTIVE')return NextResponse.json({error:'Unauthorized'},{status:401});
 		const input=updateSchema.parse(await req.json());
-		const modeWhere={userId:user.id,OR:[{accountMode:account.accountMode},{accountMode:null}]};
+		const modeWhere={userId:user.id,...(account.accountMode==='REAL'?{type:{not:NotificationType.TRADE}}:{}),OR:[{accountMode:account.accountMode},{accountMode:null}]};
 		if(input.action==='read'){
 			const owned=await db.notification.findFirst({where:{id:input.id,...modeWhere},select:{id:true}});
 			if(!owned)return NextResponse.json({error:'Notification not found.'},{status:404});
@@ -140,7 +140,7 @@ export async function DELETE(req:Request){
 		if(!account||account.status!=='ACTIVE')return NextResponse.json({error:'Unauthorized'},{status:401});
 		const {ids}=deleteSchema.parse(await req.json());
 		const unique=[...new Set(ids)];
-		const modeWhere={userId:user.id,OR:[{accountMode:account.accountMode},{accountMode:null}]};
+		const modeWhere={userId:user.id,...(account.accountMode==='REAL'?{type:{not:NotificationType.TRADE}}:{}),OR:[{accountMode:account.accountMode},{accountMode:null}]};
 		const hidden=await db.$transaction(async tx=>{
 			const eligible=await tx.notification.findMany({where:{id:{in:unique},...modeWhere,isRead:true,pushOutbox:null},select:{id:true}});
 			if(eligible.length!==unique.length)throw new Error('NOTIFICATION_NOT_ELIGIBLE');

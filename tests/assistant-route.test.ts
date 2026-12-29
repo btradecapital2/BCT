@@ -216,9 +216,10 @@ describe('Aurevia AI financial and platform intelligence',()=>{
 		expect(body.marketData.status).toBe('unavailable');
 	});
 
-	it('discloses that Aurevia orders use internal S2 execution',async()=>{
+	it('states that Real accounts cannot trade and Demo orders use an isolated practice account',async()=>{
 		const {body}=await ask('Are Aurevia orders live exchange trades?');
-		expect(body.answer).toContain('wallet-funded S2 execution');
+		expect(body.answer).toContain('Real accounts cannot trade');
+		expect(body.answer).toContain('Demo orders use an isolated S2 practice account');
 		expect(body.answer).toContain('does not route orders to an external broker or exchange');
 	});
 

@@ -103,7 +103,7 @@ export async function POST(request:Request){
 			}else if(!userId){
 				orderAnswer='Sign in to prepare an order preview. No order has been created.';
 			}else if(user?.accountMode!==AccountMode.DEMO){
-					orderAnswer='BtradeCapital AI order previews are available only in Demo mode. Real trading is not submitted by BtradeCapital AI; use Trade only if the verified Real execution workflow is enabled. No order has been created.';
+					orderAnswer='BtradeCapital AI order previews are available only in Demo mode. Real accounts do not support trading. No order has been created.';
 			}else{
 					const instrument=await db.instrument.findFirst({where:{symbol:orderIntent.symbol,enabled:true},select:{id:true,symbol:true,price:true}});
 					if(!instrument){
@@ -256,6 +256,9 @@ export async function POST(request:Request){
 					eventTypes.push('WALLET_BALANCE_LOOKUP');
 				}
 				if(/\bportfolio|positions?|holdings?\b/.test(requested)){
+					if(user.accountMode===AccountMode.REAL){
+						answers.push('Real accounts are financial accounts and do not have trading positions.');
+					}else{
 					const [openPositionCount,positions]=await Promise.all([
 						db.position.count({where:{userId:user.id,accountMode:user.accountMode,status:'OPEN'}}),
 						db.position.findMany({where:{userId:user.id,accountMode:user.accountMode,status:'OPEN'},include:{instrument:{select:{symbol:true}}},orderBy:{openedAt:'desc'},take:5}),
@@ -273,9 +276,14 @@ export async function POST(request:Request){
 						}
 					}))).join('; ');
 					answers.push(`${user.accountMode} account has ${openPositionCount} open position${openPositionCount===1?'':'s'}${holdings?`. Latest records: ${holdings}`:'. No open positions are recorded.'} Unrealized P&L is approximate and is not realized until an internal S2 order fills.`);
+					}
 					eventTypes.push('PORTFOLIO_SUMMARY_LOOKUP');
 				}
 				if(/\b(orders?|trades?|execution|fill)\b/.test(requested)){
+					if(user.accountMode===AccountMode.REAL){
+						answers.push('Real accounts do not have trading orders, executions, or trade history.');
+						eventTypes.push('ORDER_HISTORY_LOOKUP');
+					}else{
 					const [orderCount,orders]=await Promise.all([
 						db.order.count({where:{userId:user.id,accountMode:user.accountMode}}),
 						db.order.findMany({where:{userId:user.id,accountMode:user.accountMode},orderBy:{createdAt:'desc'},take:5,select:{id:true,side:true,type:true,status:true,quantity:true,filledQuantity:true,providerStatus:true,updatedAt:true,instrument:{select:{symbol:true}}}}),
@@ -283,6 +291,7 @@ export async function POST(request:Request){
 					const recent=orders.map(order=>`${order.side} ${order.quantity.toString()} ${order.instrument.symbol} ${order.type} · ${order.status}${order.providerStatus?` (provider: ${order.providerStatus})`:''}${order.filledQuantity.gt(0)?` · recorded filled quantity ${order.filledQuantity.toString()}`:''}`).join('; ');
 					answers.push(`${user.accountMode} order history contains ${orderCount} record${orderCount===1?'':'s'}${recent?`. Latest orders: ${recent}`:''}. A request is not a fill; only the stored execution/provider status is reported.`);
 					eventTypes.push('ORDER_HISTORY_LOOKUP');
+					}
 				}
 				if(/\binvestments?\b/.test(requested)){
 					if(user.accountMode===AccountMode.DEMO){
@@ -342,7 +351,7 @@ export async function POST(request:Request){
 		if(userId&&quoteAudit)await db.auditLog.create({data:{actorId:userId,action:'AUREVIA_AI_MARKET_DATA_LOOKUP',entity:'AUREVIA_AI_ACTIVITY',entityId:input.conversationId||null,metadata:quoteAudit}});
 		const contact=getSupportContact();
 		const platformAnswer= /\b(broker|paper trading|paper execution|live exchange|live execution)\b/i.test(input.question)
-			?'BtradeCapital does not route orders to an external broker or exchange. Real orders use BtradeCapital’s internal wallet-funded S2 execution; Demo orders use an isolated S2 practice account.'
+			?'BtradeCapital does not route orders to an external broker or exchange. Real accounts cannot trade; Demo orders use an isolated S2 practice account.'
 			:/\b(demo|real|account mode)\b/i.test(input.question)
 			?'BtradeCapital keeps Demo and Real activity in separate account ledgers. Demo funds and profits are S2 practice values, cannot be withdrawn, and never credit the Real wallet. Real wallet balances come from the BtradeCapital ledger; funding and withdrawal requests remain subject to the existing administrator review workflow.'
 			:/\b(deposit|funding|withdraw|payout|payment)\b/i.test(input.question)

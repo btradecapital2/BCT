@@ -189,7 +189,7 @@ export default function WalletWithdrawalWorkflow({onSubmitted}:{onSubmitted:()=>
 			</details>
 			{profile?.accountRestricted&&<p className="account-callout">{profile.restrictionReason||'Your account is restricted from withdrawals.'} <Link className="text-link" href="/support">Contact support</Link></p>}
 			{profile&&profile.kycStatus!=='APPROVED'&&<p className="account-callout">Approved identity verification is required before withdrawal. <Link className="text-link" href="/kyc">Open verification</Link></p>}
-			{profile?.canWithdraw===false&&<p className="account-callout">Withdrawals become available after the first completed investment trade.</p>}
+			{profile?.canWithdraw===false&&<p className="account-callout">Withdrawals are available for Real accounts and remain subject to identity, balance, and account checks.</p>}
 			<div className="flex justify-end"><button type="button" className="btn min-h-11 bg-gold text-black" disabled={!selected||!wallet||!profile||profileBlocked||available===null} onClick={continueToDetails}>Continue to withdrawal details <ChevronRight size={15}/></button></div>
 		</div>:step===2?<div className="mt-5 grid gap-4">
 			<div className="rounded-xl border border-white/10 p-4"><div className="text-sm muted">Selected beneficiary</div><div className="mt-1 font-medium">{selected?.nickname||'Not selected'}</div><div className="text-sm muted">{selected?.maskedLabel} · {selected?.countryCode} · {selected?.accountType.replaceAll('_',' ')}</div><button type="button" className="text-link mt-2" onClick={()=>setStep(1)}><ChevronLeft size={14}/>Change beneficiary</button></div>

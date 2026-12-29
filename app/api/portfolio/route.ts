@@ -3,7 +3,7 @@ import {AccountMode,FundingStatus,FundingType,InvestmentStatus,Prisma} from '@pr
 import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
 import {balance,reservedWithdrawalAmount} from '@/lib/ledger';
-import {LEGACY_EXTERNAL_PROVIDER,paperOrderCollateral} from '@/lib/bitcoin-funding';
+import {LEGACY_EXTERNAL_PROVIDER} from '@/lib/bitcoin-funding';
 import {recordedInvestmentPnl} from '@/lib/investment-policy';
 import {valueMarketMark} from '@/lib/portfolio-valuation';
 import {calculateAllocationPercentages,instrumentAssetCategory} from '@/lib/portfolio-metrics';
@@ -29,11 +29,10 @@ export async function GET(request:Request){
    const mode=activeUser.accountMode;
   const requestedMode=new URL(request.url).searchParams.get('accountMode');
   if(requestedMode&&requestedMode!==mode)return NextResponse.json({error:'Portfolio account mode does not match your active account.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
-  const [account,positions,realizedAggregate,paperRealizedByInstrument,investments,settledInvestments,depositAggregate,recentFunding,availableOpportunities,paperOrders,pendingWithdrawals]=await Promise.all([
+  const [account,positions,realizedAggregate,investments,settledInvestments,depositAggregate,recentFunding,availableOpportunities,pendingWithdrawals]=await Promise.all([
    db.ledgerAccount.findUnique({where:{code:`USER:${user.id}:${mode}:USD`},select:{id:true,startingBalance:true}}),
-   db.position.findMany({where:{userId:user.id,accountMode:mode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'asc'}}),
-   db.position.aggregate({where:{userId:user.id,accountMode:mode,...(mode===AccountMode.REAL?{OR:[{providerName:null},{providerName:{not:LEGACY_EXTERNAL_PROVIDER}}]}:{})},_sum:{realizedPnl:true}}),
-   mode===AccountMode.REAL?db.position.groupBy({by:['instrumentId'],where:{userId:user.id,accountMode:mode,providerName:LEGACY_EXTERNAL_PROVIDER},_sum:{realizedPnl:true}}):Promise.resolve([]),
+   mode===AccountMode.DEMO?db.position.findMany({where:{userId:user.id,accountMode:mode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'asc'}}):Promise.resolve([]),
+   mode===AccountMode.DEMO?db.position.aggregate({where:{userId:user.id,accountMode:mode},_sum:{realizedPnl:true}}):Promise.resolve({_sum:{realizedPnl:null}}),
    mode===AccountMode.REAL?db.investmentRequest.findMany({where:{userId:user.id,accountMode:mode},include:{opportunity:{select:{title:true,category:true,assetSymbol:true,riskLevel:true,durationDays:true}}},orderBy:{requestedAt:'desc'}}):Promise.resolve([]),
    mode===AccountMode.REAL?db.investmentRequest.findMany({where:{userId:user.id,accountMode:mode,status:InvestmentStatus.SETTLED},select:{amount:true,simulatedPayout:true}}):Promise.resolve([]),
    mode===AccountMode.REAL?db.fundingRequest.aggregate({
@@ -42,15 +41,13 @@ export async function GET(request:Request){
    }):Promise.resolve({_sum:{amount:null,creditedAmount:null}}),
    mode===AccountMode.REAL?db.fundingRequest.findMany({where:{userId:user.id,accountMode:mode},select:{id:true,type:true,method:true,amount:true,currency:true,status:true,createdAt:true},orderBy:{createdAt:'desc'},take:5}):Promise.resolve([]),
    mode===AccountMode.REAL?db.investmentOpportunity.findMany({where:{status:'AVAILABLE',realEligible:true},select:{id:true,title:true,category:true,assetSymbol:true,minimumAmount:true,targetReturnPercent:true,durationDays:true,riskLevel:true},orderBy:{createdAt:'desc'},take:3}):Promise.resolve([]),
-   mode===AccountMode.REAL?db.order.findMany({where:{userId:user.id,accountMode:mode,providerName:LEGACY_EXTERNAL_PROVIDER},select:{instrumentId:true,side:true,quantity:true,filledQuantity:true,averageFillPrice:true,providerReservedAmount:true,status:true,createdAt:true,instrument:{select:{takerFee:true}}},orderBy:{createdAt:'asc'}}):Promise.resolve([]),
    mode===AccountMode.REAL?reservedWithdrawalAmount(db,user.id,AccountMode.REAL,'USD'):Promise.resolve(zero()),
   ]);
   const cashBalance=account?await balance(db,account.id):zero();
   const walletBackedPaperInstrumentIds=mode===AccountMode.REAL&&positions.some(position=>position.providerName===LEGACY_EXTERNAL_PROVIDER)
    ?await getWalletBackedPaperInstrumentIds(db,user.id)
    :new Set<string>();
-  const paperCollateral=paperOrderCollateral(paperOrders.map(order=>({...order,takerFee:order.instrument.takerFee})));
-  const paperAvailableBalance=Prisma.Decimal.max(zero(),cashBalance.minus(pendingWithdrawals).minus(paperCollateral.committed));
+  const paperAvailableBalance=Prisma.Decimal.max(zero(),cashBalance.minus(pendingWithdrawals));
   const availableCashBalance=paperAvailableBalance;
   const providerMarks=new Map<string,{price:Prisma.Decimal;quotedAt:Date;source:string;isStale:boolean}>();
   if(positions.length){
@@ -138,8 +135,7 @@ export async function GET(request:Request){
   const investedRequests=investments.filter(item=>activeInvestmentStatuses.has(item.status));
   const investmentValue=investedRequests.reduce((sum,item)=>sum.plus(item.amount),zero());
   const settledInvestmentPnl=settledInvestments.reduce((sum,item)=>sum.plus(recordedInvestmentPnl(item.amount,item.simulatedPayout)),zero());
-  const backedPaperRealizedPnl=paperRealizedByInstrument.filter(position=>walletBackedPaperInstrumentIds.has(position.instrumentId)).reduce((sum,position)=>sum.plus(position._sum.realizedPnl??0),zero());
-  const realizedPnl=new Prisma.Decimal(realizedAggregate._sum.realizedPnl??0).plus(backedPaperRealizedPnl).plus(settledInvestmentPnl);
+  const realizedPnl=new Prisma.Decimal(realizedAggregate._sum.realizedPnl??0).plus(settledInvestmentPnl);
   const totalPnl=unrealizedPnl===null?null:realizedPnl.plus(unrealizedPnl);
   const totalValue=positionValue===null?null:cashBalance.plus(positionValue).plus(investmentValue);
   const netDemoFunding=zero();
@@ -150,7 +146,7 @@ export async function GET(request:Request){
   const interval=15*60_000;
   const snapshotBucket=new Date(Math.floor(Date.now()/interval)*interval);
   if(totalValue!==null&&unrealizedPnl!==null)await db.portfolioSnapshot.upsert({where:{userId_accountMode_snapshotBucket:{userId:user.id,accountMode:mode,snapshotBucket}},create:{userId:user.id,accountMode:mode,snapshotBucket,cashBalance,positionValue:positionValue??zero(),investmentValue,totalValue,realizedPnl,unrealizedPnl},update:{cashBalance,positionValue:positionValue??zero(),investmentValue,totalValue,realizedPnl,unrealizedPnl}});
-  const performance=await db.portfolioSnapshot.findMany({where:{userId:user.id,accountMode:mode},orderBy:{snapshotBucket:'desc'},take:5000});
+  const performance=mode===AccountMode.DEMO?await db.portfolioSnapshot.findMany({where:{userId:user.id,accountMode:mode},orderBy:{snapshotBucket:'desc'},take:5000}):[];
   const dayStart=new Date();dayStart.setUTCHours(0,0,0,0);
   const todaySnapshots=performance.filter(snapshot=>snapshot.snapshotBucket>=dayStart).toReversed();
   const dailyPnl=totalValue!==null&&todaySnapshots.length>1?totalValue.minus(todaySnapshots[0].totalValue):null;
@@ -205,7 +201,7 @@ export async function GET(request:Request){
   const marketDataMode=allPositions.length===0?'LEDGER_ONLY'
    :hasInternalMarks?positionValuationStatus==='CURRENT'?(onlyInternalMarks?'INTERNAL_SIMULATED':'MIXED_MARKS'):'PARTIAL_SIMULATED'
    :positionValuationStatus==='CURRENT'?'EXTERNAL_PROVIDER':positionValuationStatus==='PARTIAL'?'PARTIAL_PROVIDER':'PROVIDER_UNAVAILABLE';
-  const response={accountMode:mode,currency:'USD',cashBalance,availableCashBalance,positionValue,positionValuationStatus,investmentValue,totalValue,realizedPnl,unrealizedPnl,totalPnl,returnPercent,dailyPnl,dailyPercent,positions:valuedPositions,paperPositions,paperPositionValue:currentlyValuedPaperPositions.length?paperPositionValue:null,paperUnrealizedPnl:currentlyValuedPaperPositions.length?paperUnrealizedPnl:null,paperValuation:{status:paperValuationStatus,valuedCount:currentlyValuedPaperPositions.length,openCount:paperPositions.length},unreconciledPaperPositionCount:paperPositions.filter(position=>!position.walletBacked).length,paperReservedBalance:paperCollateral.committed,paperAvailableBalance,investments,holdings,totalInvested,totalCurrentValue:totalValue,allocations,recentFunding,availableOpportunities,topGainers:rankedPositions.slice(0,3),topLosers:rankedPositions.slice(-3).reverse(),performance:performance.toReversed(),marketDataMode,externalValuationAvailable:allPositions.length>0&&positionValuationStatus==='CURRENT'&&!hasInternalMarks};
+  const response={accountMode:mode,currency:'USD',cashBalance,availableCashBalance,positionValue,positionValuationStatus,investmentValue,totalValue,realizedPnl,unrealizedPnl,totalPnl,returnPercent,dailyPnl,dailyPercent,positions:valuedPositions,paperPositions,paperPositionValue:currentlyValuedPaperPositions.length?paperPositionValue:null,paperUnrealizedPnl:currentlyValuedPaperPositions.length?paperUnrealizedPnl:null,paperValuation:{status:paperValuationStatus,valuedCount:currentlyValuedPaperPositions.length,openCount:paperPositions.length},unreconciledPaperPositionCount:paperPositions.filter(position=>!position.walletBacked).length,paperReservedBalance:zero(),paperAvailableBalance,investments,holdings,totalInvested,totalCurrentValue:totalValue,allocations,recentFunding,availableOpportunities,topGainers:rankedPositions.slice(0,3),topLosers:rankedPositions.slice(-3).reverse(),performance:performance.toReversed(),marketDataMode,externalValuationAvailable:allPositions.length>0&&positionValuationStatus==='CURRENT'&&!hasInternalMarks};
   return NextResponse.json(jsonSafe(response),{headers:{'Cache-Control':'private, no-store'}});
  }catch(error){
   return NextResponse.json({error:error instanceof Error&&error.message==='UNAUTHORIZED'?'Unauthorized':'Portfolio data is temporarily unavailable.'},{status:error instanceof Error&&error.message==='UNAUTHORIZED'?401:503,headers:{'Cache-Control':'private, no-store'}});

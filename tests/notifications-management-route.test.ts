@@ -53,7 +53,7 @@ describe('notification retention controls',()=>{
 		expect(response.status).toBe(200);
 		expect(await response.json()).toMatchObject({accountMode:'REAL',notifications:[{id:'notice-1'}]});
 		expect(mocks.notificationFindMany).toHaveBeenCalledWith(expect.objectContaining({
-			where:expect.objectContaining({userId:'owner-1',OR:[{accountMode:'REAL'},{accountMode:null}]}),
+			where:expect.objectContaining({userId:'owner-1',type:{not:'TRADE'},OR:[{accountMode:'REAL'},{accountMode:null}]}),
 		}));
 	});
 

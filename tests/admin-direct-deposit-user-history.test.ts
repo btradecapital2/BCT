@@ -1,5 +1,6 @@
 import {AccountMode,EntryType,Prisma} from '@prisma/client';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 const mocks=vi.hoisted(()=>({accountFindMany:vi.fn(),transactionFindMany:vi.fn()}));
 
@@ -36,7 +37,7 @@ describe('administrative deposits in user wallet history',()=>{
 			netAmount:new Prisma.Decimal('25.00'),
 		});
 		expect(mocks.transactionFindMany).toHaveBeenCalledWith(expect.objectContaining({
-			where:expect.objectContaining({accountMode:AccountMode.REAL,entries:{some:{accountId:{in:['user-wallet']}}}}),
+			where:expect.objectContaining({accountMode:AccountMode.REAL,...realTradeLedgerExclusion,entries:{some:{accountId:{in:['user-wallet']}}}}),
 		}));
 	});
 });

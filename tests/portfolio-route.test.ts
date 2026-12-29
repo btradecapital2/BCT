@@ -99,29 +99,24 @@ describe('portfolio route provider valuation',()=>{
 		expect(mocks.positionFindMany).not.toHaveBeenCalled();
 	});
 
-	it('includes ledger-backed positions in portfolio value without changing wallet cash',async()=>{
+	it('does not expose legacy REAL trading positions even when wallet-backed',async()=>{
 		mocks.positionFindMany.mockResolvedValue([paperPosition(new Date(Date.now()-120_000))]);
 
 		const response=await GET(portfolioRequest());
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.paperPositions[0]).toMatchObject({
-			currentPrice:'110',
-			marketValue:'220',
-			unrealizedPnl:'20',
-			valuationStatus:'CURRENT',
-		});
-		expect(result.paperPositionValue).toBe('220');
-		expect(result.paperUnrealizedPnl).toBe('20');
-		expect(result.paperValuation).toMatchObject({status:'CURRENT',valuedCount:1,openCount:1});
+		expect(result.positions).toEqual([]);
+		expect(result.paperPositions).toEqual([]);
+		expect(result.paperPositionValue).toBeNull();
 		expect(result.cashBalance).toBe('250');
 		expect(result.availableCashBalance).toBe('250');
-		expect(result.totalValue).toBe('470');
-		expect(result.paperPositions[0].valuationSource).toBe('Twelve Data');
+		expect(result.totalValue).toBe('250');
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 	});
 
-	it('excludes an unreconciled legacy position from account value without changing its records',async()=>{
+	it('keeps unreconciled REAL position history out of portfolio output',async()=>{
 		mocks.positionFindMany.mockResolvedValue([paperPosition(new Date())]);
 		mocks.walletBackedPaperInstrumentIds.mockResolvedValue(new Set());
 
@@ -130,12 +125,13 @@ describe('portfolio route provider valuation',()=>{
 
 		expect(result.cashBalance).toBe('250');
 		expect(result.totalValue).toBe('250');
-		expect(result.unreconciledPaperPositionCount).toBe(1);
-		expect(result.paperPositions[0]).toMatchObject({walletBacked:false,marketValue:null,valuationStatus:'UNAVAILABLE'});
+		expect(result.unreconciledPaperPositionCount).toBe(0);
+		expect(result.paperPositions).toEqual([]);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
 		expect(mocks.snapshotUpsert).toHaveBeenCalledOnce();
 	});
 
-	it('does not present a stale provider mark as a current value',async()=>{
+	it('does not request or expose stale provider marks for REAL trading history',async()=>{
 		const quotedAt=new Date(Date.now()-120_000);
 		mocks.positionFindMany.mockResolvedValue([paperPosition(quotedAt)]);
 		mocks.marketQuote.mockResolvedValue({price:110,updatedAt:quotedAt.toISOString(),source:'Twelve Data',isStale:true});
@@ -144,18 +140,14 @@ describe('portfolio route provider valuation',()=>{
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.paperPositions[0]).toMatchObject({
-			currentPrice:null,
-			marketValue:null,
-			unrealizedPnl:null,
-			valuationStatus:'STALE',
-		});
+		expect(result.paperPositions).toEqual([]);
 		expect(result.paperPositionValue).toBeNull();
 		expect(result.paperUnrealizedPnl).toBeNull();
-		expect(result.paperValuation).toMatchObject({status:'STALE',valuedCount:0,openCount:1});
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 	});
 
-	it('leaves paper holdings unvalued when there is no recorded quote timestamp',async()=>{
+	it('does not query REAL positions when no quote timestamp is available',async()=>{
 		mocks.positionFindMany.mockResolvedValue([paperPosition(new Date())]);
 		mocks.marketQuote.mockRejectedValue(new Error('provider unavailable'));
 
@@ -163,11 +155,12 @@ describe('portfolio route provider valuation',()=>{
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.paperPositions[0]).toMatchObject({valuationStatus:'UNAVAILABLE',valuationAsOf:null,marketValue:null});
-		expect(result.paperValuation).toMatchObject({status:'UNAVAILABLE',valuedCount:0,openCount:1});
+		expect(result.paperPositions).toEqual([]);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 	});
 
-	it('uses provider quotes for REAL positions and marks totals unavailable when quotes are missing',async()=>{
+	it('does not expose REAL positions when providers are unavailable',async()=>{
 		mocks.positionFindMany.mockResolvedValue([{...paperPosition(new Date()),providerName:null}]);
 		mocks.marketQuote.mockRejectedValue(new Error('provider unavailable'));
 
@@ -175,15 +168,14 @@ describe('portfolio route provider valuation',()=>{
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.positions[0]).toMatchObject({currentPrice:null,marketValue:null,unrealizedPnl:null,valuationStatus:'UNAVAILABLE'});
-		expect(result.positionValue).toBeNull();
-		expect(result.totalValue).toBeNull();
-		expect(result.unrealizedPnl).toBeNull();
-		expect(result.marketDataMode).toBe('PROVIDER_UNAVAILABLE');
-		expect(mocks.snapshotUpsert).not.toHaveBeenCalled();
+		expect(result.positions).toEqual([]);
+		expect(result.totalValue).toBe('250');
+		expect(result.unrealizedPnl).toBe('0');
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 	});
 
-	it('leaves REAL positions unvalued when only an internal simulated mark is available',async()=>{
+	it('does not expose REAL positions when only an internal simulated mark is available',async()=>{
 		mocks.positionFindMany.mockResolvedValue([{...paperPosition(new Date()),providerName:null}]);
 		mocks.marketQuote.mockResolvedValue({
 			price:110,updatedAt:new Date().toISOString(),source:'Aurevia Internal',isStale:false,
@@ -193,12 +185,10 @@ describe('portfolio route provider valuation',()=>{
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.positions[0]).toMatchObject({
-			currentPrice:null,marketValue:null,valuationStatus:'UNAVAILABLE',valuationSource:null,
-		});
-		expect(result.totalValue).toBeNull();
-		expect(result.marketDataMode).toBe('PROVIDER_UNAVAILABLE');
+		expect(result.positions).toEqual([]);
+		expect(result.totalValue).toBe('250');
 		expect(result.externalValuationAvailable).toBe(false);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
 	});
 
 	it('uses a fresh internal mark to value DEMO positions when providers are unavailable',async()=>{
@@ -219,36 +209,30 @@ describe('portfolio route provider valuation',()=>{
 		expect(result.externalValuationAvailable).toBe(false);
 	});
 
-	it('values REAL position P/L from a fresh provider quote',async()=>{
+	it('does not expose REAL positions even when a fresh provider quote exists',async()=>{
 		mocks.positionFindMany.mockResolvedValue([{...paperPosition(new Date()),providerName:null}]);
 
 		const response=await GET(portfolioRequest());
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.positions[0]).toMatchObject({currentPrice:'110',marketValue:'220',unrealizedPnl:'20',valuationStatus:'CURRENT',valuationSource:'Twelve Data'});
-		expect(result.positionValue).toBe('220');
-		expect(result.totalValue).toBe('470');
-		expect(result.unrealizedPnl).toBe('20');
-		expect(result.marketDataMode).toBe('EXTERNAL_PROVIDER');
+		expect(result.positions).toEqual([]);
+		expect(result.totalValue).toBe('250');
+		expect(result.unrealizedPnl).toBe('0');
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 		expect(mocks.snapshotUpsert).toHaveBeenCalledOnce();
 	});
 
-	it('uses the instrument fee when calculating available cash after Paper reserves',async()=>{
-		const takerFee=new Prisma.Decimal('0.02');
-		mocks.orderFindMany.mockResolvedValue([{
-			instrumentId:'AAPL',side:'BUY',quantity:new Prisma.Decimal(1),filledQuantity:new Prisma.Decimal(0),
-			averageFillPrice:null,providerReservedAmount:new Prisma.Decimal(100),status:'OPEN',
-			createdAt:new Date(),instrument:{takerFee},
-		}]);
+	it('does not reserve Real cash for legacy Paper orders',async()=>{
 		mocks.paperOrderCollateral.mockReturnValue({committed:new Prisma.Decimal(102)});
 
 		const response=await GET(portfolioRequest());
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(mocks.paperOrderCollateral).toHaveBeenCalledWith([expect.objectContaining({takerFee})]);
-		expect(result.paperAvailableBalance).toBe('148');
-		expect(result.availableCashBalance).toBe('148');
+		expect(mocks.paperOrderCollateral).not.toHaveBeenCalled();
+		expect(result.paperAvailableBalance).toBe('250');
+		expect(result.availableCashBalance).toBe('250');
 	});
 });

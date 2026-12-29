@@ -1,6 +1,7 @@
-import {AccountMode,FundingStatus,InvestmentStatus,OrderStatus,PositionStatus,Prisma} from '@prisma/client';
+import {AccountMode,FundingStatus,InvestmentStatus,NotificationType,OrderStatus,PositionStatus,Prisma} from '@prisma/client';
 import {db} from '@/lib/db';
 import {removeSimulatedLabels} from '@/lib/display-copy';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 export type ActivityCategory='all'|'trade'|'personal-trade'|'investment'|'deposit'|'withdrawal'|'order'|'position'|'account'|'security'|'login-history';
 
@@ -76,6 +77,7 @@ export async function getUserActivity(userId:string,accountMode:AccountMode,cate
   const fundingStatus=Object.values(FundingStatus).includes(normalizedStatus as FundingStatus)?normalizedStatus as FundingStatus:undefined;
   const notificationWhere={
     userId,
+    ...(accountMode===AccountMode.REAL?{type:{not:NotificationType.TRADE}}:{}),
     AND:[
       {OR:[{accountMode},{accountMode:null}]},
       ...(search?[{OR:[{id:searchContains(search)},{title:searchContains(search)},{message:searchContains(search)}]}]:[]),
@@ -85,11 +87,15 @@ export async function getUserActivity(userId:string,accountMode:AccountMode,cate
     ...(normalizedStatus==='READ'?{isRead:true}:normalizedStatus==='UNREAD'?{isRead:false}:{}),
     ...(query.dateFrom||query.dateTo?{createdAt:dateFilter}:{}),
   };
-  const auditEntities=query.includeLoginHistory?['LOGIN']:query.excludeLoginHistory?['ORDER','POSITION','INVESTMENT']:['ORDER','POSITION','INVESTMENT','LOGIN'];
+  const auditEntities=query.includeLoginHistory?['LOGIN']:query.excludeLoginHistory?(accountMode===AccountMode.REAL?[]:['ORDER','POSITION','INVESTMENT']):accountMode===AccountMode.REAL?['LOGIN']:['ORDER','POSITION','INVESTMENT','LOGIN'];
   const [ledgerEntries,orders,positions,investments,fundingRequests,auditLogs,notifications]=await Promise.all([
-    db.ledgerEntry.findMany({where:{account:{userId,accountMode},...(sourceIdFilter('ledger','transactionId')||{}),...(query.dateFrom||query.dateTo?{transaction:{createdAt:dateFilter}}:{}),...(search?{OR:[{transactionId:searchContains(search)},{transaction:{OR:[{reference:searchContains(search)},{description:searchContains(search)}]}}]}:{})},include:{account:{select:{userId:true,currency:true,accountMode:true}},transaction:{select:{reference:true,description:true,createdAt:true}}},orderBy:{createdAt:'desc'},take}),
-    db.order.findMany({where:{userId,accountMode,...(sourceIdFilter('order')||{}),...(orderStatus?{status:orderStatus}:{}),...(query.dateFrom||query.dateTo?{createdAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{instrument:{symbol:searchContains(search)}}]}:{})},include:{instrument:{select:{symbol:true}},executions:{select:{quantity:true,price:true,fee:true,createdAt:true}}},orderBy:{createdAt:'desc'},take}),
-    db.position.findMany({where:{userId,accountMode,...(sourceIdFilter('position')||{}),...(positionStatus?{status:positionStatus}:{}),...(query.dateFrom||query.dateTo?{openedAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{instrument:{symbol:searchContains(search)}}]}:{})},include:{instrument:{select:{symbol:true}}},orderBy:{openedAt:'desc'},take}),
+    db.ledgerEntry.findMany({where:{account:{userId,accountMode},...(sourceIdFilter('ledger','transactionId')||{}),AND:[
+      ...(accountMode===AccountMode.REAL?[{transaction:{is:realTradeLedgerExclusion}}]:[]),
+      ...(query.dateFrom||query.dateTo?[{transaction:{createdAt:dateFilter}}]:[]),
+      ...(search?[{OR:[{transactionId:searchContains(search)},{transaction:{OR:[{reference:searchContains(search)},{description:searchContains(search)}]}}]}]:[]),
+    ]},include:{account:{select:{userId:true,currency:true,accountMode:true}},transaction:{select:{reference:true,description:true,createdAt:true}}},orderBy:{createdAt:'desc'},take}),
+    accountMode===AccountMode.DEMO?db.order.findMany({where:{userId,accountMode,...(sourceIdFilter('order')||{}),...(orderStatus?{status:orderStatus}:{}),...(query.dateFrom||query.dateTo?{createdAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{instrument:{symbol:searchContains(search)}}]}:{})},include:{instrument:{select:{symbol:true}},executions:{select:{quantity:true,price:true,fee:true,createdAt:true}}},orderBy:{createdAt:'desc'},take}):Promise.resolve([]),
+    accountMode===AccountMode.DEMO?db.position.findMany({where:{userId,accountMode,...(sourceIdFilter('position')||{}),...(positionStatus?{status:positionStatus}:{}),...(query.dateFrom||query.dateTo?{openedAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{instrument:{symbol:searchContains(search)}}]}:{})},include:{instrument:{select:{symbol:true}}},orderBy:{openedAt:'desc'},take}):Promise.resolve([]),
     db.investmentRequest.findMany({where:{userId,accountMode,...(sourceIdFilter('investment')||{}),...(investmentStatus?{status:investmentStatus}:{}),...(query.dateFrom||query.dateTo?{requestedAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{opportunity:{OR:[{title:searchContains(search)},{assetSymbol:searchContains(search)},{category:searchContains(search)}]}}]}:{})},include:{opportunity:{select:{title:true,assetSymbol:true,category:true,targetReturnPercent:true,durationDays:true}}},orderBy:{requestedAt:'desc'},take}),
     db.fundingRequest.findMany({where:{userId,accountMode,...(sourceIdFilter('funding')||{}),...(fundingStatus?{status:fundingStatus}:{}),...(query.dateFrom||query.dateTo?{createdAt:dateFilter}:{}),...(search?{OR:[{id:searchContains(search)},{method:searchContains(search)},{transactionReference:searchContains(search)}]}:{})},orderBy:{createdAt:'desc'},take}),
     db.auditLog.findMany({where:{actorId:userId,entity:{in:auditEntities},...(query.dateFrom||query.dateTo?{createdAt:dateFilter}:{})},select:{id:true,actorId:true,action:true,entity:true,entityId:true,metadata:true,createdAt:true},orderBy:{createdAt:'desc'},take}),
@@ -159,6 +165,7 @@ export async function getUserActivity(userId:string,accountMode:AccountMode,cate
   }
   const searchText=query.search?.trim().toLocaleLowerCase();
   const filtered=records.filter(record=>
+    (accountMode!==AccountMode.REAL||(record.category!=='trade'&&record.category!=='personal-trade'&&record.category!=='order'&&record.category!=='position'&&!(record.source==='ledger'&&record.action==='Real trade fill')))&&
     (accountMode!==AccountMode.DEMO||record.source==='notification'||record.source==='audit'||demoVisibleCategories.has(record.category))&&
     (category==='all'||category==='login-history'&&record.source==='audit'||category==='security'&&record.category==='security'||record.category===category||record.category==='trade'&&category==='personal-trade'||record.category==='personal-trade'&&category==='trade')&&
     (!query.status||record.status.toLocaleLowerCase().includes(query.status.toLocaleLowerCase()))&&

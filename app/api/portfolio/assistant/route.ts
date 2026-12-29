@@ -86,6 +86,7 @@ export async function POST(request:Request){
 		const input=requestSchema.parse(await request.json());
 		const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
 		if(!activeUser||activeUser.status!==UserStatus.ACTIVE)return NextResponse.json({error:'This account is unavailable.'},{status:403});
+		if(activeUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'Trading-position analysis is available only in Demo mode.'},{status:403});
 		const exposure=await getExposure(user.id,activeUser.accountMode);
 		const result=await runAiService('investment_research',[
 			{role:'system',content:'You are an BtradeCapital portfolio education assistant. Explain possible asset-class concentration and data coverage using only the supplied aggregate open-position exposure. Do not recommend, buy, sell, rebalance, predict returns, or give personalized financial, tax, or legal advice. Do not infer holdings or account values not supplied. Clearly distinguish long and short exposure, state when marks are unavailable, and say this snapshot excludes cash, pending orders, investments, and closed positions. Return only JSON with exactly: {"summary":"string","riskFactors":["string"],"caveat":"string"}. Keep the explanation neutral and educational.'},

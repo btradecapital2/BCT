@@ -33,7 +33,7 @@ describe('Day2 order route',()=>{
 	beforeEach(()=>{
 		vi.clearAllMocks();
 		mocks.requireUser.mockResolvedValue({id:'user-1'});
-		mocks.userFindUnique.mockResolvedValue({status:'ACTIVE',role:'USER'});
+		mocks.userFindUnique.mockResolvedValue({status:'ACTIVE',role:'USER',accountMode:'DEMO'});
 	});
 
 	it('reports unavailable historical market data instead of a generic order failure',async()=>{
@@ -45,5 +45,12 @@ describe('Day2 order route',()=>{
 		expect(await response.json()).toMatchObject({
 			error:'Eligible historical market data is temporarily unavailable. No order was placed.',
 		});
+	});
+
+	it('rejects Day2 trading for a Real account',async()=>{
+		mocks.userFindUnique.mockResolvedValue({status:'ACTIVE',role:'USER',accountMode:'REAL'});
+		const response=await POST(request());
+		expect(response.status).toBe(403);
+		expect(mocks.placeDay2Order).not.toHaveBeenCalled();
 	});
 });

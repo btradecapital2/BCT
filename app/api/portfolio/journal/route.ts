@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {UserStatus} from '@prisma/client';
+import {AccountMode,UserStatus} from '@prisma/client';
 import {z,ZodError} from 'zod';
 import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
@@ -22,6 +22,7 @@ export async function POST(request:Request){
 		const input=requestSchema.parse(await request.json());
 		const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
 		if(!activeUser||activeUser.status!==UserStatus.ACTIVE)return NextResponse.json({error:'This account is unavailable.'},{status:403});
+		if(activeUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'Trading journal reflections are available only in Demo mode.'},{status:403});
 		const since=new Date(Date.now()-90*24*60*60_000);
 		const trades=await db.position.findMany({
 			where:{userId:user.id,accountMode:activeUser.accountMode,status:'CLOSED',closedAt:{gte:since}},

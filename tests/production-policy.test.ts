@@ -16,7 +16,7 @@ describe('production account policy',()=>{
     expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.APPROVED,verificationDocuments:1,verificationSubmitted:true,phoneVerified:false,profileComplete:true,approvedTier:2}).label).toBe('TIER 2');
     const verified=getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.APPROVED,verificationDocuments:1,verificationSubmitted:true,phoneVerified:true,profileComplete:true,approvedTier:3});
     expect(verified.label).toBe('TIER 3');
-    expect(verified.eligibleForRealTrading).toBe(true);
+    expect(verified.eligibleForRealTrading).toBe(false);
     expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.APPROVED,verificationDocuments:0,verificationSubmitted:false,phoneVerified:true,profileComplete:true,approvedTier:3}).label).toBe('TIER 3');
     expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.APPROVED,verificationDocuments:1,verificationSubmitted:false,phoneVerified:true,profileComplete:true}).label).toBe('TIER 1');
     expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.APPROVED,verificationDocuments:1,verificationSubmitted:true,phoneVerified:false,profileComplete:true,approvedTier:3}).label).toBe('TIER 3');
@@ -30,7 +30,7 @@ describe('production account policy',()=>{
     expect(approved.eligibleForRealTrading).toBe(false);
     expect(approved.verified).toBe(false);
     expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.PENDING,verificationDocuments:0,verificationSubmitted:false,phoneVerified:false,profileComplete:true,approvedTier:2}).label).toBe('TIER 1');
-    expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.PENDING,verificationDocuments:0,verificationSubmitted:false,phoneVerified:false,profileComplete:false}).eligibleForRealTrading).toBe(true);
+    expect(getAccountTier({accountMode:AccountMode.REAL,kycStatus:KycStatus.PENDING,verificationDocuments:0,verificationSubmitted:false,phoneVerified:false,profileComplete:false}).eligibleForRealTrading).toBe(false);
     expect(getAccountTier({accountMode:AccountMode.DEMO,kycStatus:KycStatus.PENDING,verificationDocuments:0,verificationSubmitted:false,phoneVerified:false,profileComplete:false}).label).toBe('TIER 1');
   });
 
@@ -60,15 +60,15 @@ describe('production account policy',()=>{
     expect(()=>validateTierThreeApproval({ ...completeTierThree,profileComplete:false,kycStatus:KycStatus.PENDING})).toThrow('TIER_3_REQUIREMENTS_NOT_MET');
   });
 
-  it('rejects withdrawal when disabled, restricted, or before the first completed investment',()=>{
-    expect(()=>validateWithdrawal({balance:'100',pending:'10',amount:'101',withdrawalEnabled:true,kycStatus:KycStatus.APPROVED,hasCompletedInvestment:true})).toThrow('INSUFFICIENT_BALANCE');
-    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:false,kycStatus:KycStatus.APPROVED,hasCompletedInvestment:true})).toThrow('WITHDRAWAL_DISABLED');
-    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:true,accountRestricted:true,kycStatus:KycStatus.APPROVED,hasCompletedInvestment:true})).toThrow('ACCOUNT_RESTRICTED');
-    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:true,kycStatus:KycStatus.APPROVED,hasCompletedInvestment:false})).toThrow('FIRST_TRADE_REQUIRED');
+  it('rejects withdrawal when disabled or restricted and does not require an investment',()=>{
+    expect(()=>validateWithdrawal({balance:'100',pending:'10',amount:'101',withdrawalEnabled:true,kycStatus:KycStatus.APPROVED})).toThrow('INSUFFICIENT_BALANCE');
+    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:false,kycStatus:KycStatus.APPROVED})).toThrow('WITHDRAWAL_DISABLED');
+    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:true,accountRestricted:true,kycStatus:KycStatus.APPROVED})).toThrow('ACCOUNT_RESTRICTED');
+    expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:true,kycStatus:KycStatus.APPROVED})).not.toThrow();
   });
 
   it('requires approved KYC before withdrawals while retaining account and balance controls',()=>{
-    expect(()=>validateWithdrawal({balance:'100',pending:'10',amount:'20',withdrawalEnabled:true,kycStatus:KycStatus.PENDING,hasCompletedInvestment:true})).toThrow('REAL_KYC_REQUIRED');
+    expect(()=>validateWithdrawal({balance:'100',pending:'10',amount:'20',withdrawalEnabled:true,kycStatus:KycStatus.PENDING})).toThrow('REAL_KYC_REQUIRED');
     expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:false,kycStatus:KycStatus.APPROVED})).toThrow('WITHDRAWAL_DISABLED');
     expect(()=>validateWithdrawal({balance:'100',pending:'0',amount:'20',withdrawalEnabled:true,accountRestricted:true,kycStatus:KycStatus.APPROVED})).toThrow('ACCOUNT_RESTRICTED');
     expect(()=>validateWithdrawal({balance:'100',pending:'10',amount:'91',withdrawalEnabled:true,kycStatus:KycStatus.APPROVED})).toThrow('INSUFFICIENT_BALANCE');

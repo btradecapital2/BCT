@@ -64,7 +64,7 @@ export default function AdminProvidersPanel(){
 		{error?<p className="mt-3 text-sm text-loss" role="alert">{error}</p>:loading&&!data?<p className="mt-3 muted" role="status">Checking internal services…</p>:data&&<div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 			<article className="rounded-lg border border-white/10 p-3"><h3 className="font-semibold">Internal financial operations</h3>
 				{([
-					['Demo price service',services!.simulationEngine],['Account ledger',services!.accountLedger],['Admin authorization',services!.adminAuthorization],['Internal S2 trade execution',services!.simulatedTradeExecution],['Internal deposits and withdrawals',services!.simulatedDepositsAndWithdrawals],['Investment settlement',services!.simulatedInvestmentSettlement],
+					['Demo price service',services!.simulationEngine],['Account ledger',services!.accountLedger],['Admin authorization',services!.adminAuthorization],['Demo practice trade execution',services!.simulatedTradeExecution],['Internal deposits and withdrawals',services!.simulatedDepositsAndWithdrawals],['Investment settlement',services!.simulatedInvestmentSettlement],
 				] as [string,ServiceStatus][]).map(([label,status])=><p className="mt-2 flex justify-between gap-3 text-sm" key={label}><span>{label}</span><b className={statusClass(status)}>{status}</b></p>)}
 			</article>
 			<article className="rounded-lg border border-white/10 p-3"><h3 className="font-semibold">Market data</h3>

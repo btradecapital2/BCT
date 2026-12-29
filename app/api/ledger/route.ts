@@ -3,6 +3,7 @@ import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
 import {balance} from '@/lib/ledger';
 import {jsonSafe} from '@/lib/serializers';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 export async function GET(req:Request){
   try{
@@ -14,7 +15,7 @@ export async function GET(req:Request){
     const account=await db.ledgerAccount.findUnique({where:{code:`USER:${u.id}:${activeUser.accountMode}:USD`}});
     if(!account) return NextResponse.json(jsonSafe({balance:0,transactions:[]}));
     const [entries,bal]=await Promise.all([
-      db.ledgerEntry.findMany({where:{accountId:account.id},include:{transaction:true},orderBy:{createdAt:'desc'},take:limit}),
+      db.ledgerEntry.findMany({where:{accountId:account.id,...(activeUser.accountMode==='REAL'?{transaction:{is:realTradeLedgerExclusion}}:{})},include:{transaction:true},orderBy:{createdAt:'desc'},take:limit}),
       balance(db,account.id)
     ]);
     return NextResponse.json(jsonSafe({accountMode:activeUser.accountMode,balance:bal,transactions:entries}),{headers:{'Cache-Control':'private, no-store'}});

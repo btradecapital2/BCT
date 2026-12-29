@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {OrderSide} from '@prisma/client';
+import {AccountMode,OrderSide} from '@prisma/client';
 import {z,ZodError} from 'zod';
 import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
@@ -31,6 +31,7 @@ function serviceErrorResponse(error:unknown){
 			IDEMPOTENCY_KEY_REUSED:'This request key was already used for a different Day2 order.',
 			INVALID_QUANTITY:'Enter a valid positive quantity.',
 			INVALID_SIDE:'Only Day2 BUY and SELL market orders are supported.',
+			INVALID_ACCOUNT_MODE:'Day2 trading is available only for Demo accounts.',
 			INVALID_INSTRUMENT_FEE:'The instrument fee is not valid for Day2 execution.',
 		};
 		const status=error.code==='HISTORY_UNAVAILABLE'?503:
@@ -60,8 +61,8 @@ function serviceErrorResponse(error:unknown){
 export async function GET(request:Request){
 	try{
 		const user=await requireUser();
-		const currentUser=await db.user.findUnique({where:{id:user.id},select:{status:true}});
-		if(!currentUser||currentUser.status!=='ACTIVE'){
+		const currentUser=await db.user.findUnique({where:{id:user.id},select:{status:true,accountMode:true}});
+		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.accountMode!==AccountMode.DEMO){
 			return NextResponse.json({error:'This account is unavailable.'},{status:403});
 		}
 		const requestedSymbol=new URL(request.url).searchParams.get('symbol')||undefined;
@@ -84,8 +85,8 @@ export async function POST(request:Request){
 			return NextResponse.json({error:'Cross-origin request rejected.'},{status:403});
 		}
 		const user=await requireUser();
-		const currentUser=await db.user.findUnique({where:{id:user.id},select:{status:true,role:true}});
-		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.role!=='USER'){
+		const currentUser=await db.user.findUnique({where:{id:user.id},select:{status:true,role:true,accountMode:true}});
+		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.role!=='USER'||currentUser.accountMode!==AccountMode.DEMO){
 			return NextResponse.json({error:'This account cannot place Day2 orders.'},{status:403});
 		}
 		let payload:unknown;

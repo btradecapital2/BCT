@@ -116,7 +116,6 @@ export async function GET(request:Request){
 		}));
 		const usdBalance=balances.find(item=>item.currency.toUpperCase()==='USD')?.balance??null;
 		const accountIds=accounts.map(account=>account.id);
-		const usdAccountIds=accounts.filter(account=>account.currency.toUpperCase()==='USD').map(account=>account.id);
 		const optionalResults=await Promise.allSettled([
 			currentUser.accountMode===AccountMode.REAL
 				?getRealWithdrawableBalance(db,user.id,usdBalance??new Prisma.Decimal(0))
@@ -130,17 +129,11 @@ export async function GET(request:Request){
 			take:100,
 			include:{entries:{where:{accountId:{in:accountIds}},select:{type:true,amount:true,account:{select:{currency:true}}}}},
 			}):Promise.resolve([]),
-			usdAccountIds.length?db.ledgerTransaction.findMany({
-			where:{accountMode:AccountMode.REAL,reference:{startsWith:'REAL:SIMULATED_TRADE:'},entries:{some:{accountId:{in:usdAccountIds}}}},
-			orderBy:{createdAt:'desc'},
-			take:100,
-			include:{entries:{where:{accountId:{in:usdAccountIds}},select:{type:true,amount:true,account:{select:{currency:true}}}}},
-			}):Promise.resolve([]),
+			Promise.resolve([]),
 			transactions.length?db.auditLog.findMany({where:{entity:'FUNDING',entityId:{in:transactions.map(transaction=>transaction.id)},action:{in:['FUNDING_APPROVED','BTC_DEPOSIT_APPROVED','WITHDRAWAL_APPROVE','FUNDING_REJECTED','WITHDRAWAL_REJECT','WITHDRAWAL_FAIL']}},select:{entityId:true,action:true,createdAt:true,metadata:true,actor:{select:{name:true,email:true}}},orderBy:{createdAt:'desc'}}):Promise.resolve([]),
 		]);
 		const withdrawableBalance=optionalResults[0].status==='fulfilled'?optionalResults[0].value:null;
 		const adminLedgerTransactions=optionalResults[1].status==='fulfilled'?optionalResults[1].value:[];
-		const tradingTransactions=optionalResults[2].status==='fulfilled'?optionalResults[2].value:[];
 		const approvals=optionalResults[3].status==='fulfilled'?optionalResults[3].value:[];
 		if(optionalResults.slice(0).some(result=>result.status==='rejected')){
 			console.error('[wallet] One or more auxiliary wallet history queries failed; returning the core wallet payload.');
@@ -153,10 +146,6 @@ export async function GET(request:Request){
 		const adminLedgerReceipts=adminLedgerTransactions.flatMap(transaction=>{
 			const entry=transaction.entries[0];
 			return entry?[{id:transaction.id,reference:transaction.reference,description:transaction.description,type:entry.type,amount:entry.amount,currency:entry.account.currency,createdAt:transaction.createdAt}]:[];
-		});
-		const safeTradingTransactions=tradingTransactions.flatMap(transaction=>{
-			const entry=transaction.entries[0];
-			return entry?[{id:transaction.id,description:transaction.description.replace(/^simulated\s+/i,'S2 trade '),type:entry.type,amount:entry.amount,currency:entry.account.currency,createdAt:transaction.createdAt}]:[];
 		});
 		const approvalByRequest=new Map();
 		const reviewReasonByRequest=new Map<string,string>();
@@ -178,7 +167,7 @@ export async function GET(request:Request){
 			const reviewedStatus=approvedFromAudit?FundingStatus.APPROVED:transaction.status;
 			return {...transaction,...(approvedFromAudit?{status:FundingStatus.APPROVED,reviewedAt:transaction.reviewedAt||approval.reviewedAt}:{}),withdrawalDestination:withdrawalDestinationSnapshot||transaction.withdrawalDestination,hasReceipt:!!receiptKey,...(approval||{}),...(reviewedStatus===FundingStatus.REJECTED||reviewedStatus===FundingStatus.FAILED?{reviewReason:reviewReasonByRequest.get(transaction.id)}:{})};
 		});
-		return NextResponse.json(jsonSafe({accountMode:currentUser.accountMode,aureviaExchangeId:currentUser.aureviaExchangeId,balance:usdBalance,withdrawableBalance,balances:balanceDetails,transactions:safeTransactions,adminLedgerReceipts,tradingTransactions:safeTradingTransactions}),{headers:{'Cache-Control':'private, no-store'}});
+		return NextResponse.json(jsonSafe({accountMode:currentUser.accountMode,aureviaExchangeId:currentUser.aureviaExchangeId,balance:usdBalance,withdrawableBalance,balances:balanceDetails,transactions:safeTransactions,adminLedgerReceipts,tradingTransactions:[]}),{headers:{'Cache-Control':'private, no-store'}});
 	}catch(error){
 		if(error instanceof Error&&error.message==='UNAUTHORIZED')return NextResponse.json({error:'Unauthorized'},{status:401});
 		const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
@@ -297,7 +286,7 @@ export async function POST(req:Request){
 		if(error instanceof Error&&error.message==='FRESH_AUTH_REQUIRED')return NextResponse.json({error:'Verify your current password and authenticator code before requesting a withdrawal.',code:'REAUTH_REQUIRED'},{status:428});
 		if(error instanceof Error&&['WITHDRAWAL_DESTINATION_ENCRYPTION_KEY_REQUIRED','WITHDRAWAL_BENEFICIARY_INVALID','WITHDRAWAL_BENEFICIARY_DECRYPTION_FAILED'].includes(error.message))return NextResponse.json({error:'The saved beneficiary could not be securely verified. Contact support before retrying.'},{status:503});
 		if(error&&typeof error==='object'&&'code'in error&&String(error.code)==='P2034')return NextResponse.json({error:'The account changed while submitting this request. Refresh and try again.'},{status:409});
-		const known=['IDEMPOTENCY_KEY_REUSED','DEPOSIT_REFERENCE_ALREADY_USED','INSUFFICIENT_AVAILABLE_BALANCE','DEPOSITS_DISABLED','WITHDRAWAL_DISABLED','ACCOUNT_RESTRICTED','BANK_ACCOUNT_FROZEN','REAL_KYC_REQUIRED','INVALID_AMOUNT','FIRST_TRADE_REQUIRED','WITHDRAWAL_BELOW_MINIMUM','WITHDRAWAL_ABOVE_MAXIMUM','WITHDRAWAL_RESERVE_REQUIRED','WITHDRAWAL_AMOUNT_BELOW_COMMISSION_MINIMUM','WITHDRAWAL_BENEFICIARY_REQUIRED','WITHDRAWAL_BENEFICIARY_NOT_FOUND','WITHDRAWAL_CURRENCY_MISMATCH'];
+		const known=['IDEMPOTENCY_KEY_REUSED','DEPOSIT_REFERENCE_ALREADY_USED','INSUFFICIENT_AVAILABLE_BALANCE','DEPOSITS_DISABLED','WITHDRAWAL_DISABLED','ACCOUNT_RESTRICTED','BANK_ACCOUNT_FROZEN','REAL_KYC_REQUIRED','INVALID_AMOUNT','WITHDRAWAL_BELOW_MINIMUM','WITHDRAWAL_ABOVE_MAXIMUM','WITHDRAWAL_RESERVE_REQUIRED','WITHDRAWAL_AMOUNT_BELOW_COMMISSION_MINIMUM','WITHDRAWAL_BENEFICIARY_REQUIRED','WITHDRAWAL_BENEFICIARY_NOT_FOUND','WITHDRAWAL_CURRENCY_MISMATCH'];
 		if(error instanceof Error&&known.includes(error.message)){
 			const messages:Record<string,string>={
 				WITHDRAWAL_BELOW_MINIMUM:`The minimum Real withdrawal request is $${MIN_REAL_WITHDRAWAL_USD.toLocaleString('en-US')}.`,
@@ -306,7 +295,7 @@ export async function POST(req:Request){
 				WITHDRAWAL_AMOUNT_BELOW_COMMISSION_MINIMUM:'Withdrawal must be at least $0.05 so the 10% commission rounds to at least $0.01.',
 				WITHDRAWAL_CURRENCY_MISMATCH:'The selected beneficiary currency does not match the supported USD wallet. Currency conversion is not available.',
 			};
-			const status=error.message==='IDEMPOTENCY_KEY_REUSED'||error.message==='DEPOSIT_REFERENCE_ALREADY_USED'||error.message==='WITHDRAWAL_BENEFICIARY_NOT_FOUND'?409:error.message==='DEPOSITS_DISABLED'||error.message==='ACCOUNT_RESTRICTED'||error.message==='BANK_ACCOUNT_FROZEN'||error.message==='WITHDRAWAL_DISABLED'||error.message==='REAL_KYC_REQUIRED'||error.message==='FIRST_TRADE_REQUIRED'?403:error.message==='WITHDRAWAL_RESERVE_REQUIRED'?409:400;
+			const status=error.message==='IDEMPOTENCY_KEY_REUSED'||error.message==='DEPOSIT_REFERENCE_ALREADY_USED'||error.message==='WITHDRAWAL_BENEFICIARY_NOT_FOUND'?409:error.message==='DEPOSITS_DISABLED'||error.message==='ACCOUNT_RESTRICTED'||error.message==='BANK_ACCOUNT_FROZEN'||error.message==='WITHDRAWAL_DISABLED'||error.message==='REAL_KYC_REQUIRED'?403:error.message==='WITHDRAWAL_RESERVE_REQUIRED'?409:400;
 			return NextResponse.json({error:error.message==='BANK_ACCOUNT_FROZEN'?'Your BtradeCapital Real account is frozen and cannot request internal withdrawals.':error.message==='WITHDRAWAL_BENEFICIARY_REQUIRED'?'Choose a saved bank beneficiary before submitting a withdrawal.':error.message==='DEPOSIT_REFERENCE_ALREADY_USED'?'This deposit reference has already been submitted for review.':messages[error.message]||error.message.replaceAll('_',' ').toLowerCase()},{status});
 		}
 		const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';

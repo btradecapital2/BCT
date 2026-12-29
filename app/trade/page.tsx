@@ -47,8 +47,7 @@ type PositionResponse=Omit<Pos,"quantity"|"entryPrice"|"margin"|"instrument">&{
   margin:NumericValue;
   instrument:{symbol:string;price:NumericValue;updatedAt:string};
 };
-type PortfolioResponse={accountMode:"DEMO"|"REAL";cashBalance:NumericValue};
-type WalletResponse={accountMode:"DEMO"|"REAL";balances?:Array<{currency:string;availableBalance?:NumericValue|null;reservedBalance?:NumericValue|null}>};
+type PortfolioResponse={accountMode:"DEMO";cashBalance:NumericValue};
 type OrderBookLevel={price:number;quantity:number};
 type OrderBook={kind?:"TOP_OF_BOOK";bids?:OrderBookLevel[];asks?:OrderBookLevel[];symbol?:string;last?:number|null;bid?:number|null;ask?:number|null;spread?:number|null;change?:number|null;changePercent?:number|null;marketStatus?:'OPEN'|'CLOSED'|'PREMARKET'|'AFTER_HOURS'|'UNKNOWN';source?:string;quoteSource?:string|null;timestampKind?:'OBSERVED'|'PROVIDER';updatedAt?:string;depthAvailable?:false;error?:string};
 type LiveQuotesResponse={quotes:Array<MarketQuote|{asset:MarketQuote['asset'];error:string}>};
@@ -56,13 +55,6 @@ type MarketUpdate={symbol:string;price:number;change:number;changePercent:number
 type TradeMessage={text:string;kind:'error'|'success'|'info'};
 function normalizedSymbol(value:string){return value.toUpperCase().replace(/[^A-Z0-9]/g,"")}
 function isFailedOrder(order:Order){return order.status==='REJECTED'||order.status==='FAILED'}
-function isRealTradingUnavailable(mode:'DEMO'|'REAL'|'LOADING'):boolean{return mode==='REAL'}
-function formatBookUpdate(value?:string){
-	if(!value)return null;
-	const timestamp=Date.parse(value);
-	return Number.isFinite(timestamp)?new Date(timestamp).toLocaleTimeString():null;
-}
-
 async function loadTradingMarkets(initialInstrumentResponse?:Response,signal?:AbortSignal):Promise<I[]>{
   const [instrumentResponse,quoteResponse]=await Promise.all([
     initialInstrumentResponse?Promise.resolve(initialInstrumentResponse):fetchWithTimeout("/api/market",{cache:"no-store",signal},8_000),
@@ -145,12 +137,11 @@ export default function Trade() {
   const [positions, setPositions] = useState<Pos[]>([]);
   const [book, setBook] = useState<OrderBook>({ bids: [], asks: [] });
   const [availableBalance, setAvailableBalance] = useState<number | null>(null);
-  const [walletBalances,setWalletBalances]=useState<WalletResponse["balances"]>([]);
   const [accountDataRetry,setAccountDataRetry]=useState(0);
   const [clock,setClock]=useState(0);
   const accountMode=(sessionStatus==='authenticated'?session?.user?.accountMode||'LOADING':'LOADING') as 'DEMO'|'REAL'|'LOADING';
   const accountModeDisplay=accountMode==='DEMO'||accountMode==='REAL'?getAccountModeDisplayName(accountMode):'';
-  const [accountDataState,setAccountDataState]=useState<{accountMode:'DEMO'|'REAL'|null;status:'loading'|'ready'|'error'}>({accountMode:null,status:'loading'});
+  const [accountDataState,setAccountDataState]=useState<{accountMode:'DEMO'|null;status:'loading'|'ready'|'error'}>({accountMode:null,status:'loading'});
   const accountDataReady=accountDataState.accountMode===accountMode&&accountDataState.status==='ready';
   const accountDataStatus=accountDataState.accountMode===accountMode?accountDataState.status:'loading';
   const [placing, setPlacing] = useState(false);
@@ -191,7 +182,7 @@ export default function Trade() {
     return()=>window.clearInterval(timer);
   },[]);
   useEffect(()=>{
-    if(!session?.user?.id||(accountMode!=="DEMO"&&accountMode!=="REAL")){
+    if(!session?.user?.id||accountMode!=="DEMO"){
       setDismissedFailedOrderIds([]);
       return;
     }
@@ -209,7 +200,7 @@ export default function Trade() {
   useEffect(()=>{setDismissedChartError(false)},[chartError]);
 
   useEffect(()=>{
-    if(sessionStatus!=='authenticated'||!session?.user?.id)return;
+    if(sessionStatus!=='authenticated'||!session?.user?.id||accountMode!=='DEMO')return;
     let active=true;
     let marketRefreshInFlight=false;
     const controller=new AbortController();
@@ -227,9 +218,7 @@ export default function Trade() {
         if(!market.length)setMessage({text:"Current external market quotes are unavailable. Refresh to try again.",kind:'info'});
         else setMessage(current=>current?.text.startsWith("Current market quotes")||current?.text.startsWith("Market quotes")?null:current);
       }catch{
-        if(active&&!controller.signal.aborted&&accountModeRef.current==="REAL"){
-          setMessage({text:"Market quotes could not load or refresh. Try again.",kind:'error'});
-        }
+        if(active&&!controller.signal.aborted)setMessage({text:"Market quotes could not load or refresh. Try again.",kind:'error'});
       }finally{
         marketRefreshInFlight=false;
       }
@@ -241,44 +230,40 @@ export default function Trade() {
       controller.abort();
       window.clearInterval(timer);
     };
-  },[chooseMarketForSession,sessionStatus,session?.user?.id,updateStore]);
+  },[accountMode,chooseMarketForSession,sessionStatus,session?.user?.id,updateStore]);
   useEffect(()=>{
-    if(sessionStatus!=='authenticated'||!session?.user?.id||(accountMode!=="DEMO"&&accountMode!=="REAL"))return;
+    if(sessionStatus!=='authenticated'||!session?.user?.id||accountMode!=="DEMO")return;
     const requestedMode=accountMode;
     let active=true;
     const controller=new AbortController();
-    const query=`?accountMode=${requestedMode}`;
+    const query='?accountMode=DEMO';
     setAccountDataState({accountMode:requestedMode,status:'loading'});
     setAvailableBalance(null);
-    setWalletBalances([]);
     setOrders([]);
     setPositions([]);
     setMessage(null);
     const load=async()=>{
       try{
-        const [orderResponse,positionResponse,portfolioResponse,currencyWalletResponse]=await Promise.all([
+        const [orderResponse,positionResponse,portfolioResponse]=await Promise.all([
           fetchWithTimeout(`/api/orders${query}`,{signal:controller.signal},10_000),
           fetchWithTimeout(`/api/positions${query}`,{signal:controller.signal},10_000),
           fetchWithTimeout(`/api/portfolio${query}`,{signal:controller.signal},10_000),
-          fetchWithTimeout(`/api/wallet${query}`,{cache:"no-store",signal:controller.signal},10_000),
         ]);
         if(!active)return;
-        if([orderResponse,positionResponse,portfolioResponse,currencyWalletResponse].some(response=>!response.ok)){
+        if([orderResponse,positionResponse,portfolioResponse].some(response=>!response.ok)){
           throw new Error("Unable to load account-specific trading data.");
         }
-        const [orderData,positionData,portfolioData,currencyWalletData]=await Promise.all([
+        const [orderData,positionData,portfolioData]=await Promise.all([
           orderResponse.json() as Promise<Order[]>,
           positionResponse.json() as Promise<PositionResponse[]>,
           portfolioResponse.json() as Promise<PortfolioResponse>,
-          currencyWalletResponse.json() as Promise<WalletResponse>,
         ]);
         if(!active)return;
-        if(portfolioData.accountMode!==requestedMode||currencyWalletData.accountMode!==requestedMode){
+        if(portfolioData.accountMode!==requestedMode){
           throw new Error("Trading account mode changed while account data was loading.");
         }
         setOrders(orderData);
         setAvailableBalance(Number(portfolioData.cashBalance));
-        setWalletBalances(currencyWalletData.balances||[]);
         setPositions(positionData.map(position=>({
           ...position,
           quantity:Number(position.quantity),
@@ -301,7 +286,7 @@ export default function Trade() {
     };
   },[accountDataRetry,accountMode,sessionStatus,session?.user?.id]);
   useEffect(()=>{
-    if(sessionStatus!=='authenticated'||!session?.user?.id)return;
+    if(sessionStatus!=='authenticated'||!session?.user?.id||accountMode!=='DEMO')return;
     const socket:Socket=io({path:"/socket.io",autoConnect:true,reconnection:true,reconnectionDelay:700});
     const onMarketUpdate=(updates:MarketUpdate[])=>{
       setItems(current=>current.map(item=>{
@@ -319,9 +304,9 @@ export default function Trade() {
     };
     socket.on("market:update",onMarketUpdate);
     return()=>{socket.off("market:update",onMarketUpdate);socket.disconnect();};
-  },[sessionStatus,session?.user?.id,updateStore]);
+  },[accountMode,sessionStatus,session?.user?.id,updateStore]);
   useEffect(() => {
-    if(!selected||!['DEMO','REAL'].includes(accountMode))return;
+    if(!selected||accountMode!=='DEMO')return;
     let active=true;
     let inFlight=false;
     const controller=new AbortController();
@@ -339,20 +324,16 @@ export default function Trade() {
     };
     setBook({});
     void load();
-    const t = setInterval(()=>{if(document.visibilityState==='visible')void load()},accountMode==='REAL'?15_000:10_000);
+    const t = setInterval(()=>{if(document.visibilityState==='visible')void load()},10_000);
     return () => {active=false;controller.abort();clearInterval(t);};
   }, [selected,accountMode]);
   const cur = items.find((i) => i.id === selected);
-  const displayedMarketPrice=accountMode==="REAL"?cur?.liveQuote?.price:cur?.price;
+  const displayedMarketPrice=cur?.price;
   const chartAssetId=getMarketAssetForTradingSymbol(selected||cur?.symbol||'')?.id||cur?.assetId;
   const chartExchange=getMarketAssetForTradingSymbol(selected||cur?.symbol||'')?.exchange;
-  const chartQuote=accountMode==="REAL"?cur?.liveQuote:demoChartQuote||cur?.liveQuote||cur?.demoQuote;
+  const chartQuote=demoChartQuote||cur?.liveQuote||cur?.demoQuote;
   function selectInstrument(instrument:I){
     setSelected(instrument.id);
-    if(accountMode==="REAL"&&instrument.assetType==="CRYPTO"&&type==="STOP"){
-      setType("MARKET");
-      setPrice("");
-    }
   }
   const pnl = (p: Pos) => {
     const mark=items.find(item=>item.symbol===p.instrument.symbol);
@@ -362,10 +343,11 @@ export default function Trade() {
     return p.side==="BUY"?(price-p.entryPrice)*p.quantity:(p.entryPrice-price)*p.quantity;
   };
   useEffect(()=>{
-    currentLiveQuote.current=accountMode==='DEMO'?(cur?.liveQuote||cur?.demoQuote):cur?.liveQuote;
+    currentLiveQuote.current=cur?.liveQuote||cur?.demoQuote;
     currentChartPrice.current=cur?.price;
-  },[accountMode,cur?.demoQuote,cur?.liveQuote,cur?.price]);
+  },[cur?.demoQuote,cur?.liveQuote,cur?.price]);
   useEffect(()=>{
+    if(accountMode!=='DEMO')return;
     if(!chartAssetId||!selected){
       setLiveCandles([]);
       setChartSource(undefined);
@@ -465,7 +447,7 @@ export default function Trade() {
     void loadHistory();
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadHistory()},chartTimeframe==="1m"||chartTimeframe==="5m"?30_000:60_000);
     return()=>{active=false;controller.abort();window.clearInterval(timer);};
-  },[chartAssetId,chartExchange,chartRetry,chartTimeframe,selected]);
+  },[accountMode,chartAssetId,chartExchange,chartRetry,chartTimeframe,selected]);
   useEffect(()=>{
     if(accountMode!=="DEMO"||!chartAssetId)return;
     let active=true;
@@ -490,20 +472,15 @@ export default function Trade() {
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadQuote()},15_000);
     return()=>{active=false;controller.abort();window.clearInterval(timer)};
   },[accountMode,chartAssetId]);
-  const executionQuote=accountMode==="REAL"?cur?.liveQuote:cur?.liveQuote||cur?.demoQuote;
+  const executionQuote=cur?.liveQuote||cur?.demoQuote;
   const expectedExecutionPrice=side==="BUY"?executionQuote?.ask:executionQuote?.bid;
   const estimatedPrice=expectedExecutionPrice??executionQuote?.price;
   const selectedBaseCurrency=(cur?.baseAsset||cur?.symbol.split('/')[0]||'').toUpperCase();
-  const selectedQuoteCurrency=(cur?.quoteAsset||cur?.symbol.split('/')[1]||'USD').toUpperCase();
-  const tradeWalletCurrency=side==="BUY"?selectedQuoteCurrency:selectedBaseCurrency;
   const visibleOrders=accountDataReady?orders:[];
   const visiblePositions=accountDataReady?positions:[];
-  const tradeWalletBalance=accountDataReady?walletBalances?.find(item=>item.currency.toUpperCase()===tradeWalletCurrency):undefined;
   const heldSellQuantity=visiblePositions.filter(position=>position.instrumentId===selected&&position.side==="BUY").reduce((total,position)=>total+position.quantity,0);
   const reservedSellQuantity=visibleOrders.filter(order=>order.instrument.symbol===cur?.symbol&&order.side==="SELL"&&["OPEN","PARTIALLY_FILLED","PENDING_CANCEL"].includes(order.status)).reduce((total,order)=>total+Math.max(0,order.quantity-order.filledQuantity),0);
-  const availableSellQuantity=accountMode==="REAL"
-    ?tradeWalletBalance?Number(tradeWalletBalance.availableBalance??0):0
-    :Math.max(0,heldSellQuantity-reservedSellQuantity);
+  const availableSellQuantity=Math.max(0,heldSellQuantity-reservedSellQuantity);
   const orderAmountUsd=Number(orderAmount);
   const rawQuantity=estimatedPrice&&estimatedPrice>0&&Number.isFinite(orderAmountUsd)?orderAmountUsd/estimatedPrice:0;
   const calculatedQuantity=rawQuantity>0?Math.ceil(rawQuantity*1e10)/1e10:0;
@@ -511,16 +488,10 @@ export default function Trade() {
   const estimatedNotional = (estimatedPrice ?? 0) * (Number.isFinite(requestedQuantity) ? requestedQuantity : 0);
   const estimatedFee = estimatedNotional * Number(cur?.takerFee ?? 0);
   const estimatedTradeValue=side==="BUY"?estimatedNotional+estimatedFee:Math.max(0,estimatedNotional-estimatedFee);
-  const availableTradeBalance=!accountDataReady?null:accountMode==="REAL"
-    ?tradeWalletBalance?tradeWalletBalance.availableBalance===null||tradeWalletBalance.availableBalance===undefined?null:Number(tradeWalletBalance.availableBalance):0
-    :availableBalance;
-  const reservedTradeBalance=!accountDataReady?null:tradeWalletBalance
-    ?tradeWalletBalance.reservedBalance===null||tradeWalletBalance.reservedBalance===undefined?null:Number(tradeWalletBalance.reservedBalance)
-    :0;
+  const availableTradeBalance=!accountDataReady?null:availableBalance;
   const executionQuoteAge=executionQuote?.updatedAt?clock-Date.parse(executionQuote.updatedAt):Infinity;
   const executionQuoteSourceAllowed=!!executionQuote&&(
-    isExternalMarketDataSource(executionQuote.source)||
-    accountMode==="DEMO"&&executionQuote.source==="BtradeCapital Internal"
+    isExternalMarketDataSource(executionQuote.source)||executionQuote.source==="BtradeCapital Internal"
   );
   const executionQuoteFresh=!!executionQuote&&executionQuoteSourceAllowed&&!executionQuote.isStale&&
     Number.isFinite(estimatedPrice)&&Number(estimatedPrice)>0&&Number.isFinite(executionQuoteAge)&&executionQuoteAge>=-5_000&&executionQuoteAge<=30_000;
@@ -568,9 +539,9 @@ export default function Trade() {
     if(!failedIds.length)return;
     const next=[...new Set([...dismissedFailedOrderIds,...failedIds])];
     setDismissedFailedOrderIds(next);
-    if(session?.user?.id&&(accountMode==="DEMO"||accountMode==="REAL")){
+    if(session?.user?.id&&accountMode==="DEMO"){
       try{
-        localStorage.setItem(`aurevia.dismissed-trade-orders.v1:${session.user.id}:${accountMode}`,JSON.stringify(next));
+        localStorage.setItem(`aurevia.dismissed-trade-orders.v1:${session.user.id}:DEMO`,JSON.stringify(next));
       }catch(error){
         console.warn('Unable to save dismissed failed-order preferences.',error instanceof Error?error.name:'UnknownError');
       }
@@ -581,13 +552,13 @@ export default function Trade() {
   async function place(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (placing||orderOutcomeUnknown) return;
-    if(!accountDataReady||(accountMode!=="DEMO"&&accountMode!=="REAL")){
+    if(!accountDataReady||accountMode!=="DEMO"){
       setMessage({text:"Trading account data is unavailable. Retry before submitting an order.",kind:'error'});
       return;
     }
     const requestedMode=accountMode;
     if(!cur||!executionQuote||!executionQuoteFresh){
-      setMessage({text:accountMode==="REAL"?"A fresh provider market quote is required before submitting this order.":"A fresh S2 market quote is required before submitting this order.",kind:'error'});
+      setMessage({text:"A fresh S2 market quote is required before submitting this order.",kind:'error'});
       return;
     }
     setPlacing(true);
@@ -641,22 +612,18 @@ export default function Trade() {
     setMessage({text:`Order ${String(result.status||'submitted').replaceAll('_',' ').toLowerCase()}.`,kind:isFailedOrder(result)?'error':'success'});
     setOrders(current=>[result,...current]);
     try{
-      const query=`?accountMode=${requestedMode}`;
-      const [positionResponse,portfolioResponse,currencyWalletResponse]=await Promise.all([
-        fetchWithTimeout(`/api/positions${query}`,{},10_000),
-        fetchWithTimeout(`/api/portfolio${query}`,{},10_000),
-        fetchWithTimeout(`/api/wallet${query}`,{cache:"no-store"},10_000),
+      const [positionResponse,portfolioResponse]=await Promise.all([
+        fetchWithTimeout('/api/positions?accountMode=DEMO',{},10_000),
+        fetchWithTimeout('/api/portfolio?accountMode=DEMO',{},10_000),
       ]);
-      if(!positionResponse.ok||!portfolioResponse.ok||!currencyWalletResponse.ok)throw new Error("Unable to refresh trading balances.");
-      const [positionData,portfolioData,currencyWalletData]=await Promise.all([
+      if(!positionResponse.ok||!portfolioResponse.ok)throw new Error("Unable to refresh trading balances.");
+      const [positionData,portfolioData]=await Promise.all([
         positionResponse.json() as Promise<PositionResponse[]>,
         portfolioResponse.json() as Promise<PortfolioResponse>,
-        currencyWalletResponse.json() as Promise<WalletResponse>,
       ]);
-      if(accountModeRef.current!==requestedMode||portfolioData.accountMode!==requestedMode||currencyWalletData.accountMode!==requestedMode)throw new Error("Trading account mode changed during refresh.");
+      if(accountModeRef.current!==requestedMode||portfolioData.accountMode!==requestedMode)throw new Error("Trading account mode changed during refresh.");
       setPositions(positionData.map(position=>({...position,quantity:Number(position.quantity),entryPrice:Number(position.entryPrice),margin:Number(position.margin),instrument:{...position.instrument,price:Number(position.instrument.price)}})));
       setAvailableBalance(Number(portfolioData.cashBalance));
-      setWalletBalances(currencyWalletData.balances||[]);
     }catch{
       if(accountModeRef.current===requestedMode){
         setAccountDataState({accountMode:requestedMode,status:'error'});
@@ -666,7 +633,7 @@ export default function Trade() {
     setPlacing(false);
   }
   async function cancel(id: string) {
-    if(!accountDataReady||(accountMode!=="DEMO"&&accountMode!=="REAL"))return;
+    if(!accountDataReady||accountMode!=="DEMO")return;
     const requestedMode=accountMode;
     try{
       const response=await fetchWithTimeout("/api/orders",{
@@ -692,7 +659,7 @@ export default function Trade() {
     }
   }
   async function close(id: string) {
-    if(!accountDataReady||(accountMode!=="DEMO"&&accountMode!=="REAL"))return;
+    if(!accountDataReady||accountMode!=="DEMO")return;
     const requestedMode=accountMode;
     const position=visiblePositions.find((item)=>item.id===id);
     if(!position)return;
@@ -719,18 +686,17 @@ export default function Trade() {
       }
     }
   }
-  if(isRealTradingUnavailable(accountMode))return <div data-section="trade-unavailable"><Nav/><main className="account-page"><header className="account-page-header"><span className="account-kicker">REAL ACCOUNT</span><h1>REAL trading is unavailable</h1><p>Trading is available in Demo mode only. Real account services remain available for your wallet, deposits, withdrawals, and transaction history.</p><Link className="btn bg-gold text-black" href="/wallet">Open Real wallet</Link></header></main></div>;
+  if(accountMode!=='DEMO')return <div data-section={accountMode==='REAL'?'trade-unavailable':'trade-loading'}><Nav/><main className="account-page"><header className="account-page-header"><span className="account-kicker">{accountMode==='REAL'?'REAL ACCOUNT':translate('restoringAccountMode')}</span><h1>{accountMode==='REAL'?'Trading is unavailable':'Restoring your account'}</h1><p>{accountMode==='REAL'?'Trading is available in Demo mode only. Real account services remain available for your wallet, deposits, withdrawals, and transaction history.':'Your account mode is being confirmed. Trading controls are unavailable until confirmation is complete.'}</p>{accountMode==='REAL'&&<Link className="btn bg-gold text-black" href="/wallet">Open Real wallet</Link>}</header></main></div>;
   return (
     <div data-section="trade">
       <Nav />
       <main className="trade-terminal trade-workspace">
-        <header className="account-heading trade-page-heading"><div><span className="account-kicker">{accountMode==='LOADING'?translate('restoringAccountMode'):`${accountModeDisplay} ACCOUNT · ${translate('tradingWorkspace')}`}</span><h1>{translate('tradeMarkets')}</h1></div><div className="flex flex-wrap items-center gap-2"><Link className="btn bg-gold text-black" href="/day2">Day2 replay</Link><span className={`status-pill ${accountMode==='REAL'?'mode-real':'mode-demo'}`}>{accountMode==='LOADING'?'RESTORING':accountMode==='REAL'?'REAL ACCOUNT - PROVIDER EXECUTION RESTRICTED':'DEMO TRADING - VIRTUAL FUNDS ONLY'}</span></div></header>
-        {(accountMode==='REAL'||accountMode==='DEMO')?<>
+        <header className="account-heading trade-page-heading"><div><span className="account-kicker">{accountModeDisplay} ACCOUNT · {translate('tradingWorkspace')}</span><h1>{translate('tradeMarkets')}</h1></div><div className="flex flex-wrap items-center gap-2"><Link className="btn bg-gold text-black" href="/day2">Day2 replay</Link><span className="status-pill mode-demo">DEMO TRADING - VIRTUAL FUNDS ONLY</span></div></header>
+        <>
         <div className="trade-workspace-grid grid gap-4 xl:grid-cols-[1fr_340px]">
           <section className="trade-market-card card min-h-[650px] p-5">
             <div className="trade-market-select" role="group" aria-label={translate('selectAnInstrument')}>
               {items.map((i) => (
-                accountMode==="REAL"&&!i.liveQuote?null:
                 <button
                   type="button"
                   key={i.id}
@@ -740,12 +706,12 @@ export default function Trade() {
                   data-asset-type={i.assetType}
                 >
                   {i.symbol}{" "}
-                  {(accountMode==="REAL"?i.liveQuote?.price:i.price)?.toLocaleString(undefined, {
+                  {i.price?.toLocaleString(undefined, {
                     maximumFractionDigits: 6,
                   })??"—"}
                 </button>
               ))}
-              {!(accountMode==="REAL"?items.some(item=>!!item.liveQuote):items.length>0)&&<p className="muted text-sm">{accountMode==="REAL"?"No instruments currently have a valid market quote. Refresh to check again.":"No trading instruments are available."}</p>}
+              {!items.length&&<p className="muted text-sm">No trading instruments are available.</p>}
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-[1fr_220px]">
               <div className="trade-chart-panel">
@@ -753,14 +719,13 @@ export default function Trade() {
                   <div>
                     <span className="account-kicker">{cur?.symbol||translate('selectAnInstrument')}</span>
                     <p className="trade-last-price">{displayedMarketPrice?.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:displayedMarketPrice<10?4:2})||"—"}</p>
-                    {accountMode==="REAL"&&cur?.liveQuote&&<span className="muted text-xs">Bid {cur.bid?.toLocaleString(undefined,{maximumFractionDigits:6})??"—"} · Ask {cur.ask?.toLocaleString(undefined,{maximumFractionDigits:6})??"—"}</span>}
-                    {accountMode==="DEMO"&&<span className="muted text-xs" aria-live="polite"><span>Demo price</span>{executionQuote?` · ${executionQuote.source}: ${executionQuote.price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:executionQuote.price<10?4:2})}`:" unavailable"}</span>}
+                    <span className="muted text-xs" aria-live="polite"><span>Demo price</span>{executionQuote?` · ${executionQuote.source}: ${executionQuote.price.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:executionQuote.price<10?4:2})}`:" unavailable"}</span>
                   </div>
-                  <span className="status-pill">{accountMode==="REAL"?(cur?.liveQuote?"Market quote":"Quote unavailable"):translate('simulatedPrice')}</span>
+                  <span className="status-pill">{translate('simulatedPrice')}</span>
                 </div>
                 <div className="hidden">
                   <div className="mb-2 text-4xl font-black">
-                  {(accountMode==="REAL"?cur?.liveQuote?.price:cur?.price)?.toLocaleString(undefined, {
+                  {cur?.price?.toLocaleString(undefined, {
                     maximumFractionDigits: 6,
                   })}
                   </div>
@@ -786,16 +751,8 @@ export default function Trade() {
                 </div>
               </div>
               <div className="trade-orderbook">
-                <h3 className="font-bold">{accountMode==="REAL"?"Best bid and ask":translate('orderBook')} {accountMode==="DEMO"&&<small>{translate('demoFeedOnly')}</small>}</h3>
-                {accountMode==="REAL"?
-                  <div className="mt-3 space-y-3 text-xs">
-                    <p className="muted">Best bid and ask only. Level 2 market depth is not provided. Provider updates depend on market hours and availability.</p>
-                    <div className="flex justify-between text-loss"><span>Best ask</span><b>{(book.ask===undefined?cur?.ask:book.ask)?.toLocaleString(undefined,{maximumFractionDigits:6})??"Unavailable"}</b></div>
-                    <div className="flex justify-between text-profit"><span>Best bid</span><b>{(book.bid===undefined?cur?.bid:book.bid)?.toLocaleString(undefined,{maximumFractionDigits:6})??"Unavailable"}</b></div>
-                    {(book.source||book.quoteSource)&&<p className="muted">{book.source?`Top-of-book source: ${book.source}`:`Market quote source: ${book.quoteSource}`}{formatBookUpdate(book.updatedAt)?` · ${book.timestampKind==='OBSERVED'?'Observed':'Provider time'} ${formatBookUpdate(book.updatedAt)}`:''}</p>}
-                    {book.error&&<div className="trade-inline-notice" role="status"><span>{book.error}</span><button type="button" aria-label="Dismiss market data notice" onClick={()=>setBook(current=>({...current,error:undefined}))}><X size={15}/></button></div>}
-                  </div>
-                  :<div className="trade-demo-book mt-3 text-xs" aria-label="S2 Demo order book">
+                <h3 className="font-bold">{translate('orderBook')} <small>{translate('demoFeedOnly')}</small></h3>
+                <div className="trade-demo-book mt-3 text-xs" aria-label="S2 Demo order book">
                   <div className="trade-demo-book-heading"><span>SELL ORDERS</span><span>Demo</span></div>
                   {book.asks
                     ?.slice()
@@ -818,12 +775,11 @@ export default function Trade() {
                     </div>
                   ))}
                 </div>
-                }
               </div>
             </div>
           </section>
           <section ref={orderTicketRef} id="trade-order-ticket" className="trade-ticket-card card p-5">
-            <div className="account-panel-title"><div><h2>{translate('orderTicket')}</h2><p className="account-panel-subtitle">{accountMode==='REAL'?'BtradeCapital internal S2 execution':'Demo practice order'}</p></div></div>
+            <div className="account-panel-title"><div><h2>{translate('orderTicket')}</h2><p className="account-panel-subtitle">Demo practice order</p></div></div>
             <form onSubmit={place} className="space-y-3">
               <fieldset className="space-y-3" disabled={placing||orderOutcomeUnknown||!accountDataReady}>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label={translate('orderSide')}>
@@ -846,13 +802,13 @@ export default function Trade() {
                 {translate('sell')}
               </button>
             </div>
-              <label className="account-label">{translate('orderType')}<select className="input" required value={type} onChange={(event) => setType(event.target.value as "MARKET"|"LIMIT"|"STOP")}><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="STOP" disabled={accountMode==="REAL"&&cur?.assetType==="CRYPTO"}>Stop</option></select></label>
+              <label className="account-label">{translate('orderType')}<select className="input" required value={type} onChange={(event) => setType(event.target.value as "MARKET"|"LIMIT"|"STOP")}><option value="MARKET">Market</option><option value="LIMIT">Limit</option><option value="STOP">Stop</option></select></label>
               <label className="account-label">Order amount (USD)<input className="input" type="number" min={side==="BUY"?MINIMUM_ORDER_NOTIONAL_USD:"0.00000001"} step={side==="BUY"?"0.01":"any"} inputMode="decimal" required value={orderAmount} onChange={(event) => setOrderAmount(event.target.value)} placeholder="50.00"/></label>
               <p className="trade-estimate-note">{side==="BUY"?"Minimum $50.":"Partial sells must be at least $50; full available-asset sales may be smaller. Sell quantity is capped at available holdings."} Estimated quantity: {requestedQuantity.toLocaleString(undefined,{maximumFractionDigits:10})} {selectedBaseCurrency}.</p>
               {type !== "MARKET" && <label className="account-label">{type === "STOP" ? translate('stopPrice') : translate('limitPrice')}<input className="input" type="number" min="0.00000001" step="any" inputMode="decimal" required value={price} onChange={(event) => setPrice(event.target.value)} placeholder="0.00"/></label>}
-              <div className="trade-estimate" aria-live="polite"><div><span>Available BtradeCapital wallet · {accountModeDisplay} · {accountMode==='REAL'?tradeWalletCurrency:'USD'}</span><b>{accountDataStatus==='loading'?"Loading…":accountDataStatus==='error'?"Unavailable":formatWalletAmount(availableTradeBalance,accountMode==='REAL'?tradeWalletCurrency:'USD')}</b></div>{accountMode==='REAL'&&<><div><span>Reserved {side==='BUY'?'funds':'assets'} · {tradeWalletCurrency}</span><b>{formatWalletAmount(reservedTradeBalance,tradeWalletCurrency)}</b></div><div><span>Available to trade · {tradeWalletCurrency}</span><b>{formatWalletAmount(availableTradeBalance,tradeWalletCurrency)}</b></div>{side==='SELL'&&<div><span>Available quantity to sell</span><b>{accountDataReady?tradeWalletBalance?.availableBalance===null||tradeWalletBalance?.availableBalance===undefined?"—":availableSellQuantity.toLocaleString(undefined,{maximumFractionDigits:8}):"—"} {tradeWalletCurrency}</b></div>}<div><span>Provider {side==='BUY'?'ask':'bid'} · S2 indicative price</span><b>{formatWalletAmount(estimatedPrice,selectedQuoteCurrency)}</b></div></>}<div><span>{side==='BUY'?'Estimated required funds':'Estimated net proceeds'} · {accountMode==='REAL'?selectedQuoteCurrency:'USD'}</span><b>{formatWalletAmount(estimatedTradeValue,accountMode==='REAL'?selectedQuoteCurrency:'USD')}</b></div><div><span>{translate('estimatedFee')}</span><b>{cur?.takerFee===undefined?"Not configured":formatWalletAmount(estimatedFee,accountMode==='REAL'?selectedQuoteCurrency:'USD')}</b></div></div>
+              <div className="trade-estimate" aria-live="polite"><div><span>Available Demo practice balance · USD</span><b>{accountDataStatus==='loading'?"Loading…":accountDataStatus==='error'?"Unavailable":formatWalletAmount(availableTradeBalance,'USD')}</b></div><div><span>{side==='BUY'?'Estimated required funds':'Estimated net proceeds'} · USD</span><b>{formatWalletAmount(estimatedTradeValue,'USD')}</b></div><div><span>{translate('estimatedFee')}</span><b>{cur?.takerFee===undefined?"Not configured":formatWalletAmount(estimatedFee,'USD')}</b></div></div>
               {accountDataStatus==='error'&&<button type="button" className="btn mt-3 bg-white/5" onClick={()=>setAccountDataRetry(value=>value+1)}>Retry account data</button>}
-              <p className="trade-estimate-note">{accountMode==='REAL'?"Orders use BtradeCapital's internal S2 trading engine; no external exchange order is placed.":'S2 quotes, order matching, positions, and P/L are for practice and isolated to your Demo account.'}</p>
+              <p className="trade-estimate-note">S2 quotes, order matching, positions, and P/L are for practice and isolated to your Demo account.</p>
               <button type="submit" disabled={!accountDataReady||placing||orderOutcomeUnknown||!selected||!cur||!executionQuoteFresh||!Number.isFinite(orderAmountUsd)||(side==="BUY"&&orderAmountUsd<MINIMUM_ORDER_NOTIONAL_USD)||(side==="SELL"&&orderAmountUsd<MINIMUM_ORDER_NOTIONAL_USD&&requestedQuantity<availableSellQuantity)||!requestedQuantity||requestedQuantity>1_000_000_000} className="btn w-full bg-gold text-black disabled:opacity-50">{placing?translate('submittingOrder'):translate('placeOrder',{side})}</button>
               </fieldset>
               {visibleTradeMessage&&<div className={`trade-message is-${visibleTradeMessage.kind}`} role={visibleTradeMessage.kind==='error'?'alert':'status'}><span className="trade-message-icon">{visibleTradeMessage.kind==='success'?<CheckCircle2 size={17}/>:<AlertCircle size={17}/>}</span><p>{visibleTradeMessage.text}</p>{orderOutcomeUnknown?<button type="button" className="trade-message-reload" aria-label="Reload and check order status" onClick={()=>window.location.reload()}>Reload</button>:<button type="button" aria-label="Dismiss message" onClick={()=>setMessage(null)}><X size={16}/></button>}</div>}
@@ -884,7 +840,7 @@ export default function Trade() {
           </section>
         </div>
         <section className="card mt-4 p-5">
-          <div className="account-panel-title"><div><h2>{translate('openPositions')}</h2><p className="account-panel-subtitle">{translate('unrealizedPnl')} · {accountMode==='REAL'?'P/L requires a current market quote':'Demo positions'}</p></div><span className="status-pill">{accountDataStatus==='ready'?`${visiblePositions.length} open`:accountDataStatus==='loading'?'Loading…':'Unavailable'}</span></div>
+          <div className="account-panel-title"><div><h2>{translate('openPositions')}</h2><p className="account-panel-subtitle">{translate('unrealizedPnl')} · Demo positions</p></div><span className="status-pill">{accountDataStatus==='ready'?`${visiblePositions.length} open`:accountDataStatus==='loading'?'Loading…':'Unavailable'}</span></div>
           {accountDataStatus==='loading'?<p className="mt-3 muted" role="status">Loading {accountModeDisplay} positions…</p>:
           accountDataStatus==='error'?<p className="mt-3 muted" role="alert">{accountModeDisplay} position data is unavailable.</p>:
           visiblePositions.length ? (
@@ -900,8 +856,8 @@ export default function Trade() {
                   <span className={pnl(p)===null?"muted":pnl(p)! >= 0 ? "text-profit" : "text-loss"}>
                     {pnl(p)===null?"P/L unavailable":`${pnl(p)! >= 0 ? "+" : ""}$${pnl(p)!.toFixed(2)}`}
                   </span>
-                  <button type="button" disabled={!accountDataReady||p.requiresSellOrder||accountMode==='REAL'&&!items.some(item=>item.id===p.instrumentId&&!!item.liveQuote&&Number.isFinite(clock-Date.parse(item.liveQuote.updatedAt))&&clock-Date.parse(item.liveQuote.updatedAt)>=-5_000&&clock-Date.parse(item.liveQuote.updatedAt)<=30_000)} className="btn bg-loss disabled:opacity-50" onClick={() => void close(p.id)}>
-                    {p.requiresSellOrder?'Legacy provider holding':accountMode==='REAL'?'Close internally':translate('close')}
+                  <button type="button" disabled={!accountDataReady||p.requiresSellOrder} className="btn bg-loss disabled:opacity-50" onClick={() => void close(p.id)}>
+                    {p.requiresSellOrder?'Legacy provider holding':translate('close')}
                   </button>
                 </div>
               ))}
@@ -915,7 +871,7 @@ export default function Trade() {
           accountDataStatus==='error'?<p className="account-empty" role="alert">{accountModeDisplay} order history is unavailable.</p>:
           visibleOrderHistory.length?<div className="account-table-wrap"><table className="account-table"><thead><tr><th>Instrument</th><th>Side</th><th>Type</th><th>Quantity</th><th>Limit / stop</th><th>Status</th></tr></thead><tbody>{visibleOrderHistory.slice(0,20).map(order=><tr key={order.id}><td>{order.instrument.symbol}</td><td>{order.side}</td><td>{order.type}</td><td>{Number(order.quantity).toLocaleString()}</td><td>{order.type==='LIMIT'?Number(order.price||0).toLocaleString(undefined,{maximumFractionDigits:6}):order.type==='STOP'?Number(order.stopPrice||0).toLocaleString(undefined,{maximumFractionDigits:6}):translate('market')}</td><td><span className={`status-pill trade-order-status is-${order.status.toLowerCase()}`}>{order.status.replaceAll('_',' ')}</span></td></tr>)}</tbody></table></div>:<div className="account-empty">{orders.length? 'Failed orders have been cleared from this view. The order records remain available in your account history.':translate('noOrdersRecorded')}</div>}
         </section>
-        </>:<div className="account-empty" role="status">{translate('restoringAccountSession')}</div>}
+        </>
       </main>
     </div>
   );

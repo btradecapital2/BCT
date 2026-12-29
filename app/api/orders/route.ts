@@ -6,7 +6,6 @@ import {placeOrder} from '@/lib/orders';
 import {jsonSafe} from '@/lib/serializers';
 import {AccountMode,NotificationType,Prisma} from '@prisma/client';
 import {createNotification} from '@/lib/notifications';
-import {LEGACY_EXTERNAL_PROVIDER} from '@/lib/bitcoin-funding';
 import {isAllowedMutationOrigin} from '@/lib/request-security';
 import {distributedRateLimit} from '@/lib/distributed-rate-limit';
 import {writeSecurityEvent} from '@/lib/structured-security';
@@ -40,6 +39,7 @@ export async function GET(request:Request){
 		if(!currentUser||currentUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
 		const requestedMode=new URL(request.url).searchParams.get('accountMode');
 		if(requestedMode&&requestedMode!==currentUser.accountMode)return NextResponse.json({error:'Order account mode does not match your active account.'},{status:409,headers:{'Cache-Control':'private, no-store'}});
+		if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json([], {status:200,headers:{'Cache-Control':'private, no-store'}});
 		const orders=await db.order.findMany({where:{userId:user.id,accountMode:currentUser.accountMode},include:{instrument:true,executions:true},orderBy:{createdAt:'desc'},take:100});
 		return NextResponse.json(jsonSafe(orders.map(customerOrder)),{headers:{'Cache-Control':'private, no-store'}});
 	}catch(error){
@@ -66,7 +66,7 @@ export async function POST(request:Request){
 		const currentUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true,role:true}});
 		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.role!=='USER')return NextResponse.json({error:'This account cannot submit orders.'},{status:403});
 		if(input.accountMode&&input.accountMode!==currentUser.accountMode)return NextResponse.json({error:'Order account mode does not match your active account.'},{status:409});
-		if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'REAL trading is unavailable. Use Real account services for deposits, withdrawals, and wallet transactions.'},{status:503});
+		if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'REAL trading is unavailable. Use Real account services for deposits, withdrawals, and wallet transactions.'},{status:403});
 		await distributedRateLimit(`order-submit:${user.id}`,10,60_000);
 		const order=await placeOrder(user.id,currentUser.accountMode,input,idempotencyKey);
 		if(!order)throw new Error('ORDER_SUBMISSION_RETURNED_NO_ORDER');
@@ -90,7 +90,7 @@ export async function POST(request:Request){
 		if(error instanceof Error&&error.message==='ORDER_ACCOUNT_UNAVAILABLE')return NextResponse.json({error:'This account cannot submit orders.'},{status:403});
 		if(error&&typeof error==='object'&&'code'in error&&String(error.code)==='P2034')return NextResponse.json({error:'The account changed while submitting this order. Confirm the selected mode and try again.'},{status:409});
 		if(error instanceof Error&&error.message==='UNAUTHORIZED')return NextResponse.json({error:'Unauthorized'},{status:401});
-		if(error instanceof Error&&error.message==='REAL_EXECUTION_UNAVAILABLE')return NextResponse.json({error:'REAL execution is unavailable: no verified brokerage provider is configured.'},{status:503});
+		if(error instanceof Error&&error.message==='REAL_EXECUTION_UNAVAILABLE')return NextResponse.json({error:'REAL trading is unavailable.'},{status:403});
 		if(error instanceof Error&&error.message==='IDEMPOTENCY_KEY_REUSED')return NextResponse.json({error:'This request key was already used for a different order.'},{status:409});
 		return NextResponse.json({error:'Unable to submit the order. Please try again or contact support if it remains unresolved.'},{status:503});
 	}
@@ -110,8 +110,7 @@ export async function DELETE(request:Request){
 		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.role!=='USER')return NextResponse.json({error:'This account cannot cancel orders.'},{status:403});
 		if(body.accountMode&&body.accountMode!==currentUser.accountMode)return NextResponse.json({error:'Order account mode does not match your active account.'},{status:409});
 		if(currentUser.accountMode===AccountMode.REAL){
-			const existing=await db.order.findFirst({where:{id:body.orderId,userId:user.id,accountMode:AccountMode.REAL},select:{providerName:true}});
-			if(existing?.providerName===LEGACY_EXTERNAL_PROVIDER)return NextResponse.json({error:'This historical external order cannot be cancelled from BtradeCapital. Its record was not changed; contact support.'},{status:409});
+			return NextResponse.json({error:'Real accounts cannot cancel or modify trades.'},{status:403});
 		}
 		const cancelled=await db.$transaction(async tx=>{
 			const activeUser=await tx.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true,role:true}});
@@ -122,7 +121,7 @@ export async function DELETE(request:Request){
 			const changed=await tx.order.updateMany({where:{id:order.id,status:{in:['OPEN','PARTIALLY_FILLED']}},data:{status:'CANCELLED'}});
 			if(!changed.count)return false;
 			await tx.auditLog.create({data:{actorId:user.id,action:`${currentUser.accountMode}_SIMULATED_ORDER_CANCELLED`,entity:'ORDER',entityId:order.id,metadata:{oldState:'OPEN',newState:'CANCELLED',accountMode:currentUser.accountMode,simulated:true,instrument:order.instrument.symbol}}});
-			await createNotification(tx,{userId:user.id,type:NotificationType.TRADE,title:`${currentUser.accountMode} order cancelled`,message:currentUser.accountMode===AccountMode.REAL?`Your Real order for ${order.instrument.symbol} was cancelled. Any fills already recorded remain in your BtradeCapital wallet and holdings.`:`Your order for ${order.instrument.symbol} was cancelled.`,dedupeKey:`order:${order.id}:cancelled`,relatedEntity:'ORDER',relatedId:order.id,actionUrl:'/trade'});
+			await createNotification(tx,{userId:user.id,type:NotificationType.TRADE,title:'Demo order cancelled',message:`Your Demo practice order for ${order.instrument.symbol} was cancelled.`,dedupeKey:`order:${order.id}:cancelled`,relatedEntity:'ORDER',relatedId:order.id,actionUrl:'/trade'});
 			return true;
 		},{isolationLevel:Prisma.TransactionIsolationLevel.Serializable,maxWait:5_000,timeout:15_000});
 		if(!cancelled)return NextResponse.json({error:'Order not open or not found'},{status:404});

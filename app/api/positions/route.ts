@@ -16,6 +16,7 @@ export async function GET(request:Request){
   if(!currentUser||currentUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
   const requestedMode=new URL(request.url).searchParams.get('accountMode');
   if(requestedMode&&requestedMode!==currentUser.accountMode)return NextResponse.json({error:'Position account mode does not match your active account.'},{status:409});
+  if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json([],{headers:{'Cache-Control':'private, no-store'}});
   const positions=await db.position.findMany({where:{userId:user.id,accountMode:currentUser.accountMode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'desc'}});
   const marketQuotes=await Promise.all(positions.map(async position=>{
    const closingSide=position.side==='BUY'?'SELL':'BUY';
@@ -45,7 +46,7 @@ export async function POST(request:Request){
   const currentUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
   if(!currentUser||currentUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
   if(accountMode&&accountMode!==currentUser.accountMode)return NextResponse.json({error:'Position account mode does not match your active account.'},{status:409});
-  if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'REAL position closing is unavailable without a verified brokerage provider.'},{status:503});
+  if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'REAL accounts do not support trading positions.'},{status:403});
   const position=await db.position.findUnique({where:{id:positionId},include:{instrument:true}});
   if(!position||position.userId!==user.id||position.status!=='OPEN'||position.accountMode!==AccountMode.DEMO)throw new Error('POSITION_NOT_FOUND');
   if(position.providerName===LEGACY_EXTERNAL_PROVIDER)throw new Error('PROVIDER_POSITION_REQUIRES_PROVIDER_ORDER');

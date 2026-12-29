@@ -455,14 +455,14 @@ test('support backend failures are reported without a fabricated answer',async({
 	await expect(page.getByText(/DEMO trades are practice activity/)).toHaveCount(0);
 });
 
-test('provider health reports market data and internal REAL execution',async({page})=>{
+test('provider health reports market data and Demo execution',async({page})=>{
 	await loginAs(page,fixture('ADMIN_EMAIL'),fixture('ADMIN_PASSWORD'));
 	await page.goto('/admin/providers');
 	await expect(page.getByRole('heading',{name:'Internal service health'})).toBeVisible();
 	await expect(page.getByRole('heading',{name:'Market data'})).toBeVisible();
 	await expect(page.getByText('Primary provider:')).toBeVisible();
 	const internalOperations=page.locator('article').filter({hasText:'Internal financial operations'});
-	await expect(internalOperations.getByText('Internal S2 trade execution')).toBeVisible();
+	await expect(internalOperations.getByText('Demo practice trade execution')).toBeVisible();
 	const marketData=page.locator('article').filter({hasText:'Market data'});
 	await expect(marketData).toContainText('Provider data is read-only and never used to move funds or price order execution.');
 });
@@ -2431,27 +2431,13 @@ test('account-mode changes initialize and isolate wallet, trade, history, and su
 	}
 	await page.goto('/trade');
 	await selectAccountMode(page,'REAL');
-	await expect(page.locator('.account-heading .status-pill')).toContainText('REAL');
-	const realInstrumentButtons=page.locator('.trade-market-select button[data-asset-type]');
-	await expect.poll(()=>realInstrumentButtons.evaluateAll(buttons=>buttons.every(button=>['STOCK','CRYPTO'].includes(button.getAttribute('data-asset-type')||'')))).toBe(true);
-	const cryptoInstrument=page.locator('.trade-market-select button[data-asset-type="CRYPTO"]').first();
-	if(await cryptoInstrument.count()){
-		const orderType=page.locator('.trade-ticket-card select');
-		await orderType.selectOption('STOP');
-		await cryptoInstrument.click();
-		await expect(orderType).toHaveValue('MARKET');
-	}
+	await expect(page).toHaveURL(/\/dashboard$/);
+	await expect(page.locator('[data-section="trade"]')).toHaveCount(0);
+	await expect(page.getByRole('button',{name:'Place BUY order'})).toHaveCount(0);
 	for(const viewport of [{width:375,height:812},{width:1440,height:900}]){
 		await page.setViewportSize(viewport);
-		await expect(page.getByText(/S2.*DEMO.*execution/i)).toBeVisible();
+		await expect(page.getByRole('heading',{name:'My portfolio'})).toBeVisible();
 		await expectNoHorizontalOverflow(page);
-	}
-	const realOrderButton=page.getByRole('button',{name:'Place BUY order'});
-	if(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1'){
-		await expect(page.locator('.live-chart-data-status')).not.toContainText('UNAVAILABLE');
-	}else{
-		await expect(page.getByText('Quote unavailable',{exact:true})).toBeVisible();
-		await expect(realOrderButton).toBeDisabled();
 	}
 	await page.goto('/orders');
 	for(const viewport of [{width:375,height:812},{width:1440,height:900}]){
@@ -2594,7 +2580,7 @@ test('REAL users are redirected away from the trade terminal',async({page})=>{
 	await selectAccountMode(page,'DEMO');
 });
 
-test('REAL funding remains internal and orders fail closed without market data',async({browser,page})=>{
+test('REAL funding remains internal and trading requests are rejected',async({browser,page})=>{
 	await loginAs(page,fixture('INVESTOR_EMAIL'),fixture('INVESTOR_PASSWORD'));
 	expect((await page.request.get('/api/admin/providers/status')).status()).toBe(403);
 	await selectAccountMode(page,'REAL');
@@ -2625,19 +2611,14 @@ test('REAL funding remains internal and orders fail closed without market data',
 	const unavailableInstrument=await db.instrument.findUniqueOrThrow({where:{symbol:fixture('CRYPTO_INSTRUMENT')}});
 	const initialQuoteResponse=await page.request.get('/api/live-markets?symbols=AAPL');
 	const initialMarket=await initialQuoteResponse.json();
-	if(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1'){
-		expect(initialMarket.quotes?.some((quote:{asset?:{id?:string};source?:string})=>quote.asset?.id==='AAPL'&&quote.source==='Twelve Data')).toBe(true);
-	}else{
-		expect(initialMarket.quotes?.some((quote:{asset?:{id?:string};source?:string})=>quote.asset?.id==='AAPL'&&quote.source==='Twelve Data')).toBe(false);
-		const isolatedOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{
-			instrumentId:unavailableInstrument.id,accountMode:'REAL',side:'BUY',type:'LIMIT',quantity:1,price:0.01,
-			expectedPrice:Number(unavailableInstrument.price),observedAt:unavailableInstrument.updatedAt.toISOString(),
-		}});
-		const isolatedOrderResult=await isolatedOrder.json();
-		expect(isolatedOrder.status(),JSON.stringify(isolatedOrderResult)).toBe(503);
-		expect(isolatedOrderResult.error).toMatch(/fresh market quote is unavailable|market quote is stale/i);
-		expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(0);
-	}
+	expect(initialMarket.quotes?.some((quote:{asset?:{id?:string};source?:string})=>quote.asset?.id==='AAPL'&&quote.source==='Twelve Data')).toBe(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1');
+	const isolatedOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{
+		instrumentId:unavailableInstrument.id,accountMode:'REAL',side:'BUY',type:'LIMIT',quantity:1,price:0.01,
+		expectedPrice:Number(unavailableInstrument.price),observedAt:unavailableInstrument.updatedAt.toISOString(),
+	}});
+	expect(isolatedOrder.status()).toBe(403);
+	expect((await isolatedOrder.json()).error).toMatch(/REAL trading is unavailable/i);
+	expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(0);
 
 	const adminContext=await browser.newContext();
 	const reviewerContext=await browser.newContext();
@@ -2691,45 +2672,26 @@ test('REAL funding remains internal and orders fail closed without market data',
 	const walletBeforeUnavailableOrder=await page.request.get('/api/wallet').then(response=>response.json());
 	const ordersBeforeUnavailableOrder=await page.request.get('/api/orders').then(response=>response.json());
 	const positionsBeforeUnavailableOrder=await page.request.get('/api/positions').then(response=>response.json());
-	let realBalanceAfterExecution=Number(walletBeforeUnavailableOrder.balance);
+	const realBalanceBeforeRejectedOrder=Number(walletBeforeUnavailableOrder.balance);
 	const appleInstrument=await db.instrument.findUniqueOrThrow({
 		where:{symbol:'AAPL'},select:{id:true,price:true,updatedAt:true},
 	});
-	if(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1'){
-		const mockQuote=executionMarket.quotes?.find((quote:{asset?:{id?:string}})=>quote.asset?.id==='AAPL');
-		const mockOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{
-			instrumentId:appleInstrument.id,side:'BUY',type:'MARKET',quantity:1,
-			expectedPrice:Number(mockQuote?.price??appleInstrument.price),observedAt:String(mockQuote?.updatedAt??appleInstrument.updatedAt.toISOString()),
-		}});
-		expect(mockOrder.status()).toBe(201);
-		realBalanceAfterExecution=Number((await page.request.get('/api/wallet').then(response=>response.json())).balance);
-		expect(realBalanceAfterExecution).toBeLessThan(Number(walletBeforeUnavailableOrder.balance));
-	}else{
-		const unavailableOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{
-			instrumentId:appleInstrument.id,side:'BUY',type:'MARKET',quantity:1,
-			expectedPrice:Number(appleInstrument.price),observedAt:appleInstrument.updatedAt.toISOString(),
-		}});
-		expect(unavailableOrder.status()).toBe(503);
-		expect((await unavailableOrder.json()).error).toMatch(/fresh market quote is unavailable|market quote is stale/i);
-		expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(Number(walletBeforeUnavailableOrder.balance));
-		expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(ordersBeforeUnavailableOrder.length);
-		expect(await page.request.get('/api/positions').then(response=>response.json())).toHaveLength(positionsBeforeUnavailableOrder.length);
-	}
+	const forbiddenOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{
+		instrumentId:appleInstrument.id,side:'BUY',type:'MARKET',quantity:1,
+		expectedPrice:Number(appleInstrument.price),observedAt:appleInstrument.updatedAt.toISOString(),
+	}});
+	expect(forbiddenOrder.status()).toBe(403);
+	expect((await forbiddenOrder.json()).error).toMatch(/REAL trading is unavailable/i);
+	expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(realBalanceBeforeRejectedOrder);
+	expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(ordersBeforeUnavailableOrder.length);
+	expect(await page.request.get('/api/positions').then(response=>response.json())).toHaveLength(positionsBeforeUnavailableOrder.length);
 	await selectAccountMode(page,'DEMO');
 	expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(5000);
 	expect(await page.request.get('/api/positions').then(response=>response.json())).toHaveLength(0);
 	await selectAccountMode(page,'REAL');
-	expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(realBalanceAfterExecution);
-	if(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1'){
-		const finalOrders=await page.request.get('/api/orders').then(response=>response.json());
-		expect(finalOrders).toHaveLength(ordersBeforeUnavailableOrder.length+1);
-		expect(finalOrders.filter((order:{status:string})=>order.status==='FILLED')).toHaveLength(1);
-		const finalPositions=await page.request.get('/api/positions').then(response=>response.json());
-		expect(finalPositions).toHaveLength(positionsBeforeUnavailableOrder.length+1);
-	}else{
-		expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(ordersBeforeUnavailableOrder.length);
-		expect(await page.request.get('/api/positions').then(response=>response.json())).toHaveLength(positionsBeforeUnavailableOrder.length);
-	}
+	expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(realBalanceBeforeRejectedOrder);
+	expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(ordersBeforeUnavailableOrder.length);
+	expect(await page.request.get('/api/positions').then(response=>response.json())).toHaveLength(positionsBeforeUnavailableOrder.length);
 });
 
 test('Wallet shows the internal funding workflow only in REAL Mode and survives API failures',async({browser,page})=>{
@@ -3146,21 +3108,12 @@ test('DEMO accounts cannot access investments while REAL investments remain inte
 		const realPositionsAfterOrder=await page.request.get('/api/positions').then(response=>response.json());
 		const realPortfolio=await page.request.get('/api/portfolio').then(response=>response.json());
 		const finalRealBalance=Number((await page.request.get('/api/wallet').then(response=>response.json())).balance);
-		if(process.env.AUREVIA_E2E_TWELVE_DATA_MOCK==='1'){
-			expect(liveMarket.quotes?.some((quote:{asset?:{id?:string};source?:string})=>quote.asset?.id==='AAPL'&&quote.source==='Twelve Data')).toBe(true);
-			expect(realOrder.status(),JSON.stringify(realOrderResult)).toBe(201);
-			expect(realPositionsAfterOrder).toHaveLength(1);
-			expect(realPortfolio.positions).toHaveLength(1);
-			expect(finalRealBalance).toBeLessThan(walletBeforeRealOrder);
-		}else{
-			expect(liveMarket.quotes?.some((quote:{asset?:{id?:string};source?:string})=>quote.asset?.id==='AAPL'&&quote.source==='Twelve Data')).toBe(false);
-			expect(realOrder.status(),JSON.stringify(realOrderResult)).toBe(503);
-			expect(realOrderResult.error).toMatch(/fresh market quote is unavailable|market quote is stale/i);
-			expect(realPositionsAfterOrder).toHaveLength(0);
-			expect(realPortfolio.positions).toHaveLength(0);
-			expect(finalRealBalance).toBe(walletBeforeRealOrder);
-			expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(0);
-		}
+		expect(realOrder.status(),JSON.stringify(realOrderResult)).toBe(403);
+		expect(realOrderResult.error).toMatch(/REAL trading is unavailable/i);
+		expect(realPositionsAfterOrder).toHaveLength(0);
+		expect(realPortfolio.positions).toHaveLength(0);
+		expect(finalRealBalance).toBe(walletBeforeRealOrder);
+		expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(0);
 
 		await selectAccountMode(page,'DEMO');
 			await expect.poll(async()=>Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(initialDemoBalance);
@@ -3513,8 +3466,8 @@ test('profile completion and administrator identity review progress the account 
 	const walletBeforeOrder=Number((await page.request.get('/api/wallet').then(response=>response.json())).balance);
 	const realOrder=await page.request.post('/api/orders',{headers:{'Idempotency-Key':randomUUID()},data:{instrumentId:instrument.id,side:'BUY',type:'MARKET',quantity:1,expectedPrice:Number(instrument.demoQuote.price),observedAt:instrument.demoQuote.updatedAt}});
 	const realOrderResult=await realOrder.json();
-	expect(realOrder.status(),JSON.stringify(realOrderResult)).toBe(409);
-	expect(realOrderResult.error).toMatch(/does not have enough available funds|insufficient/i);
+	expect(realOrder.status(),JSON.stringify(realOrderResult)).toBe(403);
+	expect(realOrderResult.error).toMatch(/REAL trading is unavailable/i);
 	expect(Number((await page.request.get('/api/wallet').then(response=>response.json())).balance)).toBe(walletBeforeOrder);
 	expect(await page.request.get('/api/orders').then(response=>response.json())).toHaveLength(0);
 });
@@ -3877,7 +3830,7 @@ test('Aurevia AI activity is redacted and visible only to administrators',async(
 	await selectAccountMode(page,'REAL');
 	const realDraft=await page.request.post('/api/support/assistant',{data:{question:`prepare demo order: buy 1 ${symbol}`}});
 	expect(realDraft.status()).toBe(200);
-	expect(await realDraft.json()).toMatchObject({answer:expect.stringContaining('REAL trading is not submitted by Aurevia AI')});
+	expect(await realDraft.json()).toMatchObject({answer:expect.stringContaining('Real accounts do not support trading')});
 	await selectAccountMode(page,'DEMO');
 
 	await logout(page);

@@ -67,23 +67,21 @@ describe('user-scoped portfolio AI assistant',()=>{
 		expect(mocks.auditCreate).toHaveBeenCalledWith({data:expect.objectContaining({actorId:'user-1',action:'AI_PORTFOLIO_ANALYSIS',metadata:expect.objectContaining({accountMode:'DEMO',externalAction:false})})});
 	});
 
-	it('uses only fresh verified provider quotes for REAL exposure',async()=>{
+	it('rejects trading-position analysis for REAL accounts',async()=>{
 		mocks.userFindUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE'});
 		const response=await POST(request({question:'Explain concentration'}));
-		expect(response.status).toBe(200);
-		expect(mocks.getMarketQuote).toHaveBeenCalledOnce();
-		expect(JSON.parse((mocks.runAiService.mock.calls[0][1] as Array<{content:string}>)[1].content).portfolioExposure.markSource).toBe('Twelve Data');
+		expect(response.status).toBe(403);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.runAiService).not.toHaveBeenCalled();
 	});
 
-	it('does not value REAL exposure using an internal simulated mark',async()=>{
+	it('does not value historical REAL exposure from a simulated mark',async()=>{
 		mocks.userFindUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE'});
 		mocks.getMarketQuote.mockResolvedValue({price:110,updatedAt:new Date().toISOString(),source:'Aurevia Internal',isStale:false});
 		const response=await POST(request({question:'Explain concentration'}));
-		const supplied=JSON.parse((mocks.runAiService.mock.calls[0][1] as Array<{content:string}>)[1].content);
-		expect(response.status).toBe(200);
-		expect(supplied.portfolioExposure.valuedPositionCount).toBe(0);
-		expect(supplied.portfolioExposure.unvaluedOpenPositions).toBe(1);
-		expect(supplied.portfolioExposure.markSource).toBe('no current external market marks');
+		expect(response.status).toBe(403);
+		expect(mocks.getMarketQuote).not.toHaveBeenCalled();
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
 	});
 
 	it('rejects unauthorized users before reading positions',async()=>{

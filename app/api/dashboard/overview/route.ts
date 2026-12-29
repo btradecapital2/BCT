@@ -50,22 +50,22 @@ export async function GET(){
 				select:{id:true},
 			}),
 			mode===AccountMode.REAL?optionalDashboardData('verification documents',()=>db.kycDocument.count({where:{userId:profile.id,kind:'IDENTITY_DOCUMENT',status:'APPROVED'}}),0,partialData):Promise.resolve(0),
-			db.position.findMany({
+			mode===AccountMode.DEMO?db.position.findMany({
 				where:{userId:profile.id,accountMode:mode,status:'OPEN'},
 				include:{instrument:{select:{symbol:true,name:true,baseAsset:true,quoteAsset:true,price:true}}},
 				orderBy:{openedAt:'desc'},
-			}),
+			}):Promise.resolve([]),
 			mode===AccountMode.REAL?db.investmentRequest.findMany({
 				where:{userId:profile.id,accountMode:mode,status:{in:activeInvestmentStatuses}},
 				include:{opportunity:{select:{title:true,category:true,assetSymbol:true,riskLevel:true,durationDays:true}}},
 				orderBy:{requestedAt:'desc'},
 			}):Promise.resolve([]),
-			db.order.findMany({
+			mode===AccountMode.DEMO?db.order.findMany({
 				where:{userId:profile.id,accountMode:mode,status:{in:['OPEN','PARTIALLY_FILLED']}},
 				select:{id:true,side:true,type:true,status:true,quantity:true,filledQuantity:true,price:true,createdAt:true,instrument:{select:{symbol:true,name:true}}},
 				orderBy:{createdAt:'desc'},
 				take:8,
-			}),
+			}):Promise.resolve([]),
 			mode===AccountMode.REAL?optionalDashboardData('investment opportunities',()=>db.investmentOpportunity.findMany({
 				where:{
 					status:InvestmentOpportunityStatus.AVAILABLE,
@@ -162,7 +162,7 @@ export async function GET(){
 			limitations:{
 				balances:'Separate USD ledger balances for Demo and Real; never combined.',
 				portfolio:'Account cash, external-market-valued positions when current quotes are available, and active investment principal.',
-				realExecution:'Real account orders use BtradeCapital wallet-funded internal S2 execution. New orders are not sent to an external exchange; historical provider-linked records remain available for reconciliation.',
+				realExecution:'Real accounts are financial accounts and do not support order submission, trade execution, or trading positions.',
 			},
 		}),{headers:{'Cache-Control':'private, no-store'}});
 	}catch(error){

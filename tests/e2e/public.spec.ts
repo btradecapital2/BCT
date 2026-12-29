@@ -751,13 +751,12 @@ test('authenticated dashboard logo returns to Home without a URL parsing error',
 	expect(pageErrors.filter(message=>message.includes('string did not match the expected pattern'))).toEqual([]);
 });
 
-test('public disclosures explain S2 and internal wallet records',async({page})=>{
+test('public disclosures explain financial-only Real accounts and Demo trading',async({page})=>{
 	await page.goto('/policies');
-	await expect(page.getByText(/S2 describes activity modeled and recorded inside Aurevia/).first()).toBeVisible();
-	await expect(page.getByText(/An S2 order or fill is not an externally executed or settled transaction/).first()).toBeVisible();
+	await expect(page.getByText(/Real accounts are financial accounts only and do not support trading, orders, or positions/)).toBeVisible();
+	await expect(page.getByText(/Trading functionality is available only in Demo mode/)).toBeVisible();
 	await page.goto('/risk-disclosure');
-	await expect(page.getByText(/REAL-mode orders use Aurevia's internal S2 execution and wallet ledger/)).toBeVisible();
-	await expect(page.getByText(/They do not represent money held in custody or confirmation that an external payment occurred/)).toBeVisible();
+	await expect(page.getByText(/Demo trading results are practice activity and do not predict investment results or represent Real account funds/)).toBeVisible();
 	await page.goto('/privacy');
 	await expect(page.getByText(/private object-storage bucket/)).toBeVisible();
 	await expect(page.locator('.info-note')).toContainText('short-lived links');

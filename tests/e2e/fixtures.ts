@@ -407,7 +407,7 @@ test.afterEach(async({page},testInfo)=>{
 			&&(url.endsWith('/api/funding/options')||url.endsWith('/api/wallet'))&&status===503;
 		const currencyRateUnavailable=title.includes('display currency preference')
 			&&new URL(url).pathname==='/api/currency-rates'&&status===503;
-		const cryptoDepositsDisabled=title.includes('REAL funding remains internal and orders fail closed without market data')
+		const cryptoDepositsDisabled=title.includes('REAL funding remains internal and trading requests are rejected')
 			&&new URL(url).pathname==='/api/wallet/crypto/deposit-addresses'&&status===403;
 			const dashboardLiveMarketsUnavailable=title.includes('dashboard loading surface follows the active theme')
 				&&new URL(url).pathname=== '/api/live-markets'&&status===503;

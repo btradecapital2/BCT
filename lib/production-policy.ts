@@ -9,7 +9,7 @@ export type TierProfileRequirements={
 	profileComplete:boolean;
 };
 export type TierContext={accountMode:AccountMode;kycStatus:KycStatus;verificationDocuments:number;verificationSubmitted:boolean;phoneVerified:boolean;profileComplete:boolean;approvedTier?:number;accountStatus?:string};
-export type WithdrawalValidation={balance:string|number;pending:string|number;amount:string|number;withdrawalEnabled:boolean;accountRestricted?:boolean;kycStatus:KycStatus;hasCompletedInvestment?:boolean;simulated?:boolean};
+export type WithdrawalValidation={balance:string|number;pending:string|number;amount:string|number;withdrawalEnabled:boolean;accountRestricted?:boolean;kycStatus:KycStatus;simulated?:boolean};
 
 const decimal=(value:string|number)=>new Prisma.Decimal(value.toString());
 
@@ -34,7 +34,7 @@ export function getAccountTier(context:TierContext):{label:AccountTier;progress:
 	const tierThreeApproved=approvedTier>=3;
 	const tierTwoApproved=context.accountMode===AccountMode.DEMO||(approvedTier>=2&&context.kycStatus===KycStatus.APPROVED);
 	const level=tierThreeApproved&&verifiedIdentity?3:context.profileComplete&&tierTwoApproved?2:1;
-	return {label:`TIER ${level}` as AccountTier,progress:Math.round(level/3*100),eligibleForRealTrading:context.accountMode===AccountMode.REAL,verified:level===3};
+	return {label:`TIER ${level}` as AccountTier,progress:Math.round(level/3*100),eligibleForRealTrading:false,verified:level===3};
 }
 
 export function verifyKycState(status:KycStatus){return status===KycStatus.APPROVED;}
@@ -66,7 +66,6 @@ export function validateWithdrawal(input:WithdrawalValidation){
 	const balance=decimal(input.balance);const pending=decimal(input.pending);const amount=decimal(input.amount);
 	if(!input.withdrawalEnabled)throw new Error('WITHDRAWAL_DISABLED');
 	if(input.accountRestricted)throw new Error('ACCOUNT_RESTRICTED');
-	if(!input.simulated&&input.hasCompletedInvestment===false)throw new Error('FIRST_TRADE_REQUIRED');
 	if(amount.lte(0))throw new Error('INVALID_AMOUNT');
 	if(balance.lt(amount.plus(pending)))throw new Error('INSUFFICIENT_BALANCE');
 	if(!input.simulated&&input.kycStatus!==KycStatus.APPROVED)throw new Error('REAL_KYC_REQUIRED');

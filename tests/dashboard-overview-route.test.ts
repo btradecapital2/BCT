@@ -74,7 +74,7 @@ describe('user dashboard overview access and mode separation',()=>{
 		expect(mocks.userFindUnique).not.toHaveBeenCalled();
 	});
 
-	it('uses database-confirmed REAL mode for portfolio data while keeping both ledgers separate',async()=>{
+	it('keeps REAL dashboard data financial-only while keeping ledgers separate',async()=>{
 		mocks.positionFindMany.mockResolvedValue([{
 			id:'position-1',side:'BUY',quantity:new Prisma.Decimal(2),entryPrice:new Prisma.Decimal(9),openedAt:new Date('2026-01-01'),
 			providerName:null,instrumentId:'btc-instrument',instrument:{symbol:'BTC/USD',name:'Bitcoin',baseAsset:'BTC',quoteAsset:'USD',price:new Prisma.Decimal(10)},
@@ -96,21 +96,21 @@ describe('user dashboard overview access and mode separation',()=>{
 		expect(result.accountMode).toBe('REAL');
 		expect(result.balances).toEqual({REAL:'40.5'});
 		expect(result.portfolioSummary).toMatchObject({
-			accountMode:'REAL',cashBalance:'40.5',positionValue:null,investmentValue:'5',totalValue:null,unrealizedPnl:null,
+			accountMode:'REAL',cashBalance:'40.5',positionValue:'0',investmentValue:'5',totalValue:'45.5',unrealizedPnl:'0',
 		});
 		expect(mocks.marketQuote).not.toHaveBeenCalled();
 		expect(mocks.accountFindMany).toHaveBeenCalledWith({where:{userId:'user-1',accountMode:AccountMode.REAL,currency:'USD',code:{startsWith:'USER:user-1:REAL:'}},select:{id:true}});
 		expect(mocks.getActivity).toHaveBeenCalledWith('user-1',AccountMode.REAL,'all',8);
-		expect(result.openOrders).toHaveLength(1);
+		expect(result.openOrders).toEqual([]);
 		expect(result.internalMarketInstruments).toEqual([{assetId:'BTC',instrumentId:'btc-instrument'}]);
-		expect(result.positions[0]).toMatchObject({currentPrice:null,marketValue:null});
-		expect(mocks.positionFindMany).toHaveBeenCalledWith(expect.objectContaining({where:{userId:'user-1',accountMode:AccountMode.REAL,status:'OPEN'}}));
+		expect(result.positions).toEqual([]);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
 		expect(mocks.investmentFindMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({userId:'user-1',accountMode:AccountMode.REAL,status:{in:expect.arrayContaining([InvestmentStatus.ACTIVE])}})}));
-		expect(mocks.orderFindMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({userId:'user-1',accountMode:AccountMode.REAL})}));
+		expect(mocks.orderFindMany).not.toHaveBeenCalled();
 		expect(JSON.stringify(result)).not.toContain('passwordHash');
 	});
 
-	it('does not value REAL positions using the internal instrument mark when market data is unavailable',async()=>{
+	it('does not query or expose legacy REAL trading positions',async()=>{
 		mocks.positionFindMany.mockResolvedValue([{
 			id:'position-1',instrumentId:'btc-instrument',providerName:null,side:'BUY',quantity:new Prisma.Decimal(2),entryPrice:new Prisma.Decimal(9),openedAt:new Date('2026-01-01'),
 			instrument:{symbol:'BTC/USD',name:'Bitcoin',baseAsset:'BTC',quoteAsset:'USD',price:new Prisma.Decimal(10)},
@@ -120,8 +120,11 @@ describe('user dashboard overview access and mode separation',()=>{
 		const response=await GET();
 		const result=await response.json();
 
-		expect(result.portfolioSummary).toMatchObject({positionValue:null,totalValue:null,unrealizedPnl:null});
-		expect(result.positions[0]).toMatchObject({currentPrice:null,marketValue:null});
+		expect(result.positions).toEqual([]);
+		expect(result.openOrders).toEqual([]);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.orderFindMany).not.toHaveBeenCalled();
+		expect(mocks.marketQuote).not.toHaveBeenCalled();
 	});
 
 	it('returns active investment display terms using the recorded target and tier boost',async()=>{

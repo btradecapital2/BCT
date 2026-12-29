@@ -1,4 +1,4 @@
-import {Day2OrderStatus,Day2ReplayStatus,OrderSide,PositionStatus,Prisma} from '@prisma/client';
+import {AccountMode,Day2OrderStatus,Day2ReplayStatus,OrderSide,PositionStatus,Prisma} from '@prisma/client';
 import {db} from '@/lib/db';
 import {getMarketHistoryWithFallback,getAdditionalMarketProviderKeys} from '@/lib/market-data-service';
 import {getMarketAssetForTradingSymbol,MARKET_ASSETS} from '@/lib/live-market';
@@ -288,6 +288,10 @@ export async function placeDay2Order(input:{
 	idempotencyKey:string;
 	now?:Date;
 }){
+	const account=await db.user.findUnique({where:{id:input.userId},select:{accountMode:true,status:true,role:true}});
+	if(!account||account.status!=='ACTIVE'||account.role!=='USER'||account.accountMode!==AccountMode.DEMO){
+		throw new Day2ServiceError('INVALID_ACCOUNT_MODE');
+	}
 	const now=input.now??await getDay2DatabaseTime();
 	const session=await getCurrentDay2Session(now);
 	const instrument=await db.instrument.findFirst({

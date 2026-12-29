@@ -56,13 +56,13 @@ describe('trading journal reflection',()=>{
 		expect(mocks.auditCreate).toHaveBeenCalledWith({data:expect.objectContaining({actorId:'user-1',action:'AI_TRADING_JOURNAL_REFLECTION',metadata:expect.objectContaining({accountMode:'DEMO',externalAction:false})})});
 	});
 
-	it('limits review to the current account mode and the newest 100 closed trades',async()=>{
+	it('rejects Real trading journal requests without loading trading history',async()=>{
 		mocks.userFindUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE'});
 		mocks.positionFindMany.mockResolvedValue(Array.from({length:100},()=>closedTrade('1')));
-		await POST(request({question:'Review my journal'}));
-		expect(mocks.positionFindMany).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({userId:'user-1',accountMode:'REAL'}),take:100,orderBy:{closedAt:'desc'}}));
-		const aggregates=JSON.parse((mocks.runAiService.mock.calls[0][1] as Array<{content:string}>)[1].content).tradeJournalAggregates;
-		expect(aggregates.disclosure).toContain('capped');
+		const response=await POST(request({question:'Review my journal'}));
+		expect(response.status).toBe(403);
+		expect(mocks.positionFindMany).not.toHaveBeenCalled();
+		expect(mocks.runAiService).not.toHaveBeenCalled();
 	});
 
 	it('does not make AI requests when the account has no closed trades in the period',async()=>{

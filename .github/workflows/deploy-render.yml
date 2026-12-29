@@ -66,8 +66,7 @@ jobs:
           def score(s):
               t=text(s)
               n=0
-              if 'btradecapital1/bct' in t or 'github.com/btradecapital1/bct' in t: n+=100
-              if str(s.get('name','')).lower()=='aurevia': n+=50
+              if 'btradecapital/bct' in t or 'github.com/btradecapital/bct' in t: n+=100
               return n
           ranked=sorted(services,key=score,reverse=True)
           for s in ranked:

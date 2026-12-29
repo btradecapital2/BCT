@@ -2,7 +2,7 @@ services:
   - type: web
     name: BtradeCapital
     runtime: node
-    repo: https://github.com/btradecapital1/BCT
+    repo: https://github.com/Btradecapital/BCT
     branch: main
     rootDir: .
     buildCommand: npm ci --include=dev && npm run build

@@ -2,6 +2,7 @@ import {AccountMode} from '@prisma/client';
 import {NextResponse} from 'next/server';
 import {authFailureStatus,requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 function csvCell(value:string){
 	return `"${value.replaceAll('"','""')}"`;
@@ -18,7 +19,7 @@ export async function GET(_request:Request,{params}:{params:Promise<{id:string}>
 		}
 		if(![AccountMode.DEMO,AccountMode.REAL].includes(profile.accountMode))return NextResponse.json({error:'Wallet mode is unavailable.'},{status:409});
 		const transaction=await db.ledgerTransaction.findFirst({
-			where:{id,accountMode:profile.accountMode,entries:{some:{account:{userId:user.id,accountMode:profile.accountMode}}}},
+			where:{id,accountMode:profile.accountMode,...(profile.accountMode===AccountMode.REAL?realTradeLedgerExclusion:{}),entries:{some:{account:{userId:user.id,accountMode:profile.accountMode}}}},
 			select:{
 				reference:true,description:true,accountMode:true,createdAt:true,
 				entries:{where:{account:{userId:user.id,accountMode:profile.accountMode}},select:{type:true,amount:true,account:{select:{currency:true}}}},

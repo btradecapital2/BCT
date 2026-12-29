@@ -1,5 +1,6 @@
 import {AccountMode,Prisma} from '@prisma/client';
 import {beforeEach,describe,expect,it,vi} from 'vitest';
+import {realTradeLedgerExclusion} from '@/lib/real-trade-ledger';
 
 const mocks=vi.hoisted(()=>({
 	ledgerEntries:vi.fn(),
@@ -135,10 +136,25 @@ describe('DEMO activity separation',()=>{
 		);
 		const defaultActivity=await getUserActivity('user-1',AccountMode.REAL,'all',20,{excludeLoginHistory:true});
 		expect(defaultActivity.items.some(item=>item.source==='audit')).toBe(false);
-		expect(mocks.audits).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({entity:{in:['ORDER','POSITION','INVESTMENT']}})}));
+		expect(mocks.audits).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({entity:{in:[]}})}));
 
 		const loginHistory=await getUserActivity('user-1',AccountMode.REAL,'login-history',20,{includeLoginHistory:true});
 		expect(loginHistory.items).toMatchObject([{id:'login-event',source:'audit',category:'security',action:'Failed sign-in'}]);
 		expect(mocks.audits).toHaveBeenLastCalledWith(expect.objectContaining({where:expect.objectContaining({entity:{in:['LOGIN']}})}));
+	});
+
+	it('does not load or return REAL trade and position history',async()=>{
+		mocks.orders.mockResolvedValue([{id:'real-order',side:'BUY',type:'MARKET',status:'FILLED',createdAt:new Date(),instrument:{symbol:'BTC/USD'},executions:[],averageFillPrice:null,price:null,quantity:new Prisma.Decimal(1),filledQuantity:new Prisma.Decimal(1),fee:new Prisma.Decimal(0)}]);
+		mocks.positions.mockResolvedValue([{id:'real-position',side:'BUY',status:'OPEN',openedAt:new Date(),instrument:{symbol:'BTC/USD'},quantity:new Prisma.Decimal(1),entryPrice:new Prisma.Decimal(100),realizedPnl:new Prisma.Decimal(0),margin:new Prisma.Decimal(0)}]);
+		mocks.notifications.mockResolvedValue([{id:'real-trade-notice',type:'TRADE',title:'Real order filled',message:'Trade notification',isRead:false,archivedAt:null,createdAt:new Date(),accountMode:AccountMode.REAL,actionUrl:'/orders',pushOutbox:null}]);
+		const result=await getUserActivity('user-1',AccountMode.REAL,'all');
+		expect(result.items.map(item=>item.category)).toEqual(expect.arrayContaining(['deposit','investment']));
+		expect(result.items.some(item=>['trade','personal-trade','order','position'].includes(item.category))).toBe(false);
+		expect(mocks.ledgerEntries).toHaveBeenCalledWith(expect.objectContaining({
+			where:expect.objectContaining({AND:expect.arrayContaining([{transaction:{is:realTradeLedgerExclusion}}])}),
+		}));
+		expect(mocks.orders).not.toHaveBeenCalled();
+		expect(mocks.positions).not.toHaveBeenCalled();
+		expect(mocks.notifications).toHaveBeenCalledWith(expect.objectContaining({where:expect.objectContaining({type:{not:'TRADE'}})}));
 	});
 });

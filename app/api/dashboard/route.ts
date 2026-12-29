@@ -9,8 +9,6 @@ import {synchronizeCompletedProfileTier} from '@/lib/tier-progression';
 import {jsonSafe} from '@/lib/serializers';
 import {filterSupportedMarketAssets} from '@/lib/live-market';
 import {removeSimulatedLabels} from '@/lib/display-copy';
-import {LEGACY_EXTERNAL_PROVIDER} from '@/lib/bitcoin-funding';
-import {getWalletBackedPaperInstrumentIds} from '@/lib/paper-ledger-reconciliation';
 import {optionalDashboardData} from '@/lib/dashboard-data';
 
 export const dynamic='force-dynamic';
@@ -24,8 +22,8 @@ export async function GET(){
     const partialData={partial:false};
     const [account,positions,orders,investments,notifications,profile,kyc,verificationDocuments,marketInstruments]=await Promise.all([
       optionalDashboardData('ledger account',()=>db.ledgerAccount.findUnique({where:{code:`USER:${user.id}:${mode}:USD`},select:{id:true}}),null,partialData),
-      optionalDashboardData('positions',()=>db.position.findMany({where:{userId:user.id,accountMode:mode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'desc'},take:8}),[],partialData),
-      optionalDashboardData('orders',()=>db.order.findMany({where:{userId:user.id,accountMode:mode},include:{instrument:{select:{symbol:true,name:true}}},orderBy:{createdAt:'desc'},take:8}),[],partialData),
+      mode===AccountMode.DEMO?optionalDashboardData('positions',()=>db.position.findMany({where:{userId:user.id,accountMode:mode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'desc'},take:8}),[],partialData):Promise.resolve([]),
+      mode===AccountMode.DEMO?optionalDashboardData('orders',()=>db.order.findMany({where:{userId:user.id,accountMode:mode},include:{instrument:{select:{symbol:true,name:true}}},orderBy:{createdAt:'desc'},take:8}),[],partialData):Promise.resolve([]),
       mode===AccountMode.REAL?optionalDashboardData('investments',()=>db.investmentRequest.findMany({where:{userId:user.id,accountMode:mode},include:{opportunity:{select:{title:true,category:true,riskLevel:true,assetSymbol:true,targetReturnPercent:true,durationDays:true}}},orderBy:{requestedAt:'desc'},take:6}),[],partialData):Promise.resolve([]),
       optionalDashboardData('notifications',()=>db.notification.findMany({where:{userId:user.id,archivedAt:null,OR:[{accountMode:mode},{accountMode:null}]},orderBy:{createdAt:'desc'},take:6}),[],partialData),
       optionalDashboardData('profile',()=>db.$transaction(async tx=>{await synchronizeCompletedProfileTier(tx,user.id);return tx.user.findUnique({where:{id:user.id},select:{id:true,aureviaExchangeId:true,email:true,name:true,avatarKey:true,role:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,verifiedAt:true,phoneVerified:true,phone:true,country:true,createdAt:true}})}),null,partialData),
@@ -35,13 +33,8 @@ export async function GET(){
     ]);
     const validPositions=positions.filter(position=>!!position.instrument);
     const validOrders=orders.filter(order=>!!order.instrument);
-    const walletBackedPaperInstrumentIds=mode===AccountMode.REAL&&validPositions.some(position=>position.providerName===LEGACY_EXTERNAL_PROVIDER)
-      ?await getWalletBackedPaperInstrumentIds(db,user.id)
-      :new Set<string>();
-    const valuationPositions=mode===AccountMode.REAL
-      ?validPositions.filter(position=>position.providerName!==LEGACY_EXTERNAL_PROVIDER||walletBackedPaperInstrumentIds.has(position.instrumentId))
-      :validPositions;
-    const unreconciledPaperPositionCount=validPositions.filter(position=>position.providerName===LEGACY_EXTERNAL_PROVIDER&&!walletBackedPaperInstrumentIds.has(position.instrumentId)).length;
+    const valuationPositions=validPositions;
+    const unreconciledPaperPositionCount=0;
     const validInvestments=investments.filter(investment=>!!investment.opportunity);
     const supportedMarketInstruments=filterSupportedMarketAssets(marketInstruments);
     const cash=account?await optionalDashboardData('ledger balance',()=>balance(db,account.id),null,partialData):null;

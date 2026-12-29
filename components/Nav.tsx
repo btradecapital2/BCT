@@ -63,8 +63,8 @@ const moreMenuGroups=[
   {href:'/support',label:'Help and support',icon:Mail},
  ]},
 ];
-const realOnlyNavigationPaths=new Set(['/investments','/wallet?action=DEPOSIT','/wallet?action=WITHDRAWAL','/wallet/transactions','/wallet/convert','/bank','/kyc','/cards','/tax-services']);
-const realTradingNavigationPaths=new Set(['/trade','/orders']);
+const realOnlyNavigationPaths=new Set(['/investments','/wallet?action=DEPOSIT','/wallet?action=WITHDRAWAL','/wallet/transactions','/bank','/kyc','/cards','/tax-services']);
+const realTradingNavigationPaths=new Set(['/trade','/day2','/orders','/wallet/convert']);
 const customerAccountMode=(mode:'DEMO'|'REAL')=>getAccountModeDisplayName(mode);
 
 export default function Nav(){

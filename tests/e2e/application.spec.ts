@@ -19,7 +19,7 @@ import {REGISTRATION_LEGAL_DOCUMENTS} from '../../lib/registration-legal';
 import {getCurrentLegalDocuments} from '../../lib/legal-acceptance';
 import {adminRoutes,authenticatedRoutes,concreteRoutePath,themes} from './theme-route-inventory';
 import {createManualReviewAssessment,kycConsentVersion,kycRegistryVersion} from '../../lib/kyc-verification';
-import {AUTH_SESSION_MAX_AGE_SECONDS} from '../../lib/auth-session';
+import {AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS} from '../../lib/auth-session';
 
 const viewports=[
 	{width:320,height:568},
@@ -177,8 +177,8 @@ test('current terms acceptance is explicit and persists across refresh, login, a
 	const dialog=page.getByRole('dialog',{name:'Review current policies'});
 	const currentVersion=await page.request.get('/api/policy-consent').then(response=>response.json()).then(result=>result.version as string);
 	await expect(dialog).toBeVisible();
-	await expect(dialog).toContainText('Accept the current Aurevia Policies & Conditions, separate Privacy Policy, and any required disclosures listed below to continue.');
-	await expect(dialog.getByRole('link',{name:/Aurevia Policies & Conditions/})).toHaveAttribute('href','/policies');
+	await expect(dialog).toContainText('Accept the current BtradeCapital Policies & Conditions, separate Privacy Policy, and any required disclosures listed below to continue.');
+	await expect(dialog.getByRole('link',{name:/BtradeCapital Policies & Conditions/})).toHaveAttribute('href','/policies');
 	await expect(dialog.getByRole('link',{name:/Privacy Policy/})).toHaveAttribute('href','/privacy');
 	await expect(dialog.getByRole('checkbox')).toHaveCount(1);
 	await expect(dialog.getByRole('checkbox')).not.toBeChecked();
@@ -1120,7 +1120,7 @@ test('dashboard loading surface follows the active theme on mobile',async({page}
 });
 
 test('authenticated bottom navigation stays fixed across viewports and More destinations',async({page})=>{
-	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
+	await loginAs(page,fixture('INVESTOR_EMAIL'),fixture('INVESTOR_PASSWORD'));
 	const navigation=page.getByRole('navigation',{name:'Primary account navigation'});
 	const moreButton=navigation.getByRole('button',{name:'More navigation'});
 	for(const viewport of [{width:320,height:800},{width:390,height:844},{width:768,height:1024}]){
@@ -1162,9 +1162,10 @@ test('authenticated bottom navigation stays fixed across viewports and More dest
 	await moreButton.click();
 	const moreMenu=page.getByRole('dialog',{name:'More'});
 	await expect(moreMenu).toBeVisible();
-	for(const label of ['Markets','Trade','Portfolio','Investments','Orders','Wallet','Deposits','Withdrawals','Transaction history','Notifications','Identity verification / KYC','Digital cards','Profile','Account settings','Security','Help and support','Tax services','Tier / membership','Testimonials','Logout']){
+	for(const label of ['Markets','Portfolio','Investments','Wallet','Deposits','Withdrawals','Transaction history','Notifications','Identity verification / KYC','Digital cards','Profile','Account settings','Security','Help and support','Tax services','Tier / membership','Testimonials','Logout']){
 		await expect(moreMenu.getByRole('link',{name:label}).or(moreMenu.getByRole('button',{name:label}))).toBeVisible();
 	}
+	for(const label of ['Trade','Orders'])await expect(moreMenu.getByRole('link',{name:label})).toHaveCount(0);
 	await moreMenu.getByRole('link',{name:'Transaction history'}).click();
 	await expect(page).toHaveURL(/\/wallet\/transactions/);
 	await expect(moreButton).toHaveAttribute('aria-expanded','false');
@@ -2170,7 +2171,7 @@ for(const viewport of viewports){
 	test(`authenticated routes render without horizontal overflow at ${viewport.width}x${viewport.height}`,async({page})=>{
 		test.setTimeout(300_000);
 		await page.setViewportSize(viewport);
-		await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
+		await loginAs(page,fixture('INVESTOR_EMAIL'),fixture('INVESTOR_PASSWORD'));
 		await selectAccountMode(page,'REAL');
 		for(const theme of themes){
 			const save=await page.request.patch('/api/theme-preference',{data:{theme}});
@@ -2206,6 +2207,7 @@ for(const viewport of viewports){
 				});
 			}
 		}
+		await selectAccountMode(page,'DEMO');
 		await page.request.patch('/api/theme-preference',{data:{theme:'forest-green'}});
 	});
 }
@@ -2263,14 +2265,14 @@ test('notifications bell, unread state, mark one/all, and history persist',async
 });
 
 test('account-mode changes initialize and isolate wallet, trade, history, and support state',async({page})=>{
-	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
+	await loginAs(page,fixture('INVESTOR_EMAIL'),fixture('INVESTOR_PASSWORD'));
 	const mode=page.locator('.user-mode-control');
 	const demoMode=mode.getByRole('button',{name:'Demo',exact:true});
 	const realMode=mode.getByRole('button',{name:'Real',exact:true});
 	await page.goto('/wallet?action=DEPOSIT');
 	await expect(page.locator('.wallet-page-heading .wallet-eyebrow')).toContainText('DEMO ACCOUNT');
 	await expect(page.locator('.wallet-page-heading .status-pill')).toContainText('DEMO');
-	const user=await db.user.findUniqueOrThrow({where:{email:fixture('USER_EMAIL')},select:{id:true}});
+	const user=await db.user.findUniqueOrThrow({where:{email:fixture('INVESTOR_EMAIL')},select:{id:true}});
 	const demoLedger=await db.ledgerAccount.findUniqueOrThrow({where:{code:`USER:${user.id}:DEMO:USD`},select:{id:true,accountMode:true}});
 	const realLedger=await db.ledgerAccount.findUniqueOrThrow({where:{code:`USER:${user.id}:REAL:USD`},select:{id:true,accountMode:true}});
 	expect(demoLedger.id).not.toBe(realLedger.id);
@@ -2579,65 +2581,17 @@ test('dashboard layout preferences synchronize across authenticated devices',asy
 	}
 });
 
-test('REAL trade chart displays provider candles and falls back to a verified quote',async({page})=>{
-	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
+test('REAL users are redirected away from the trade terminal',async({page})=>{
+	await loginAs(page,fixture('INVESTOR_EMAIL'),fixture('INVESTOR_PASSWORD'));
 	await selectAccountMode(page,'REAL');
-	let historyAvailable=false;
-	await page.route('**/api/live-markets**',async route=>{
-		const url=new URL(route.request().url());
-		if(url.pathname==='/api/live-markets'){
-			return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({quotes:[{
-				asset:{id:'BTC',ticker:'BTC-USD',name:'Bitcoin USD',type:'CRYPTO',currency:'USD'},
-				price:42_000,bid:41_990,ask:42_010,change:100,changePercent:0.24,
-				previousClose:41_900,open:41_900,volume:100,dayLow:41_800,dayHigh:42_100,
-				fiftyTwoWeekLow:null,fiftyTwoWeekHigh:null,updatedAt:new Date().toISOString(),
-				isStale:false,sparkline:[],source:'Twelve Data',
-			}]})});
-		}
-		if(url.pathname==='/api/live-markets/BTC'){
-			if(!historyAvailable)return route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Provider candle history is unavailable.'})});
-			return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({
-				source:'Twelve Data',
-				candles:[{
-					time:Math.floor(Date.now()/60_000)*60,
-					open:41_900,high:42_100,low:41_800,close:42_000,volume:125,
-				}],
-			})});
-		}
-		return route.continue();
-	});
-	await page.route('**/api/orderbook**',route=>route.fulfill({
-		status:200,
-		contentType:'application/json',
-		body:JSON.stringify({kind:'TOP_OF_BOOK',symbol:'BTC/USD',last:42_000,bid:41_990,ask:42_010,spread:20,depthAvailable:false}),
-	}));
-	await page.routeWebSocket('**/socket.io/**',websocket=>{
-		const server=websocket.connectToServer();
-		server.onMessage(message=>{
-			if(!String(message).includes('"market:update"'))websocket.send(message);
-		});
-	});
 	await page.goto('/trade');
-	await expect(page.getByRole('button',{name:/BTC\/USD/})).toBeVisible();
-	await page.getByRole('button',{name:/BTC\/USD/}).click();
-	await expect(page.locator('.live-chart-data-status')).toContainText('QUOTE ONLY · Twelve Data');
-	await expect(page.locator('.live-chart-canvas')).toHaveAttribute('aria-hidden','true');
-	await expect(page.locator('.live-chart-market-summary')).toContainText('42,000.00');
-	await expect(page.locator('.live-chart-readout')).toContainText('Latest quote is shown above. OHLC history is unavailable.');
-	await expect(page.locator('.live-chart-empty-state')).toContainText('OHLC history is unavailable; showing the latest verified quote only.');
-
-	historyAvailable=true;
-	await page.getByRole('button',{name:'5m',exact:true}).click();
-	await expect(page.locator('.live-chart-data-status')).toContainText('CURRENT · Twelve Data');
-	await expect(page.locator('.live-chart-readout')).toContainText('O 41,900.00');
-	await expect(page.locator('.live-chart-readout')).toContainText('H 42,100.00');
-	await expect(page.locator('.live-chart-message')).toHaveCount(0);
-	await page.setViewportSize({width:390,height:844});
-	await expectNoHorizontalOverflow(page);
-	const mobileTimeframeControls=page.getByRole('group',{name:'Chart timeframe'});
-	await expect(mobileTimeframeControls.getByRole('button',{name:'1H',exact:true})).toBeVisible();
-	await mobileTimeframeControls.getByRole('button',{name:'1H',exact:true}).click();
-	await expect(mobileTimeframeControls.getByRole('button',{name:'1H',exact:true})).toHaveAttribute('aria-pressed','true');
+	await expect(page).toHaveURL(/\/dashboard$/);
+	await expect(page.getByRole('heading',{name:'My assets'})).toBeVisible();
+	await expect(page.locator('[data-section="trade"]')).toHaveCount(0);
+	await expect(page.locator('.user-mode-pill')).toContainText('REAL');
+	await page.goto('/wallet');
+	await expect(page.locator('.wallet-page-heading')).toBeVisible();
+	await selectAccountMode(page,'DEMO');
 });
 
 test('REAL funding remains internal and orders fail closed without market data',async({browser,page})=>{
@@ -4741,10 +4695,10 @@ test('persistent sessions survive browser restart, navigation, account modes, an
 		await selectAccountMode(page,'REAL');
 		const activeSession=await db.securitySession.findFirst({where:{userId,revokedAt:null},select:{id:true}});
 		if(!activeSession)throw new Error('Persistent session record was not created.');
-		const simulatedLastActivity=new Date(Date.now()-7*24*60*60_000);
+		const simulatedLastActivity=new Date(Date.now()-10*60_000);
 		await db.securitySession.update({
 			where:{id:activeSession.id},
-			data:{lastActivityAt:simulatedLastActivity,expiresAt:new Date(simulatedLastActivity.getTime()+AUTH_SESSION_MAX_AGE_SECONDS*1000)},
+			data:{lastActivityAt:simulatedLastActivity,expiresAt:new Date(simulatedLastActivity.getTime()+AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS*1000)},
 		});
 
 		await context.close();
@@ -4757,7 +4711,7 @@ test('persistent sessions survive browser restart, navigation, account modes, an
 		}
 		const renewedSession=await db.securitySession.findUniqueOrThrow({where:{id:activeSession.id},select:{lastActivityAt:true,expiresAt:true}});
 		expect(renewedSession.lastActivityAt.getTime()).toBeGreaterThan(simulatedLastActivity.getTime());
-		expect(renewedSession.expiresAt.getTime()).toBeGreaterThan(Date.now()+29*24*60*60_000);
+		expect(renewedSession.expiresAt.getTime()).toBeGreaterThan(Date.now()+29*60_000);
 		const concurrentPages=await Promise.all([context.newPage(),context.newPage(),context.newPage()]);
 		await Promise.all(concurrentPages.map(async concurrentPage=>{
 			const response=await concurrentPage.goto(new URL('/dashboard',appOrigin).href);

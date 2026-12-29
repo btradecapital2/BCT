@@ -14,7 +14,7 @@ export default function HomeAccountActions({variant}:{variant:Variant}){
 	if(status==='authenticated'&&data?.user){
 		if(variant==='trade'&&data.user.accountMode==='DEMO')return <Link href="/trade" className="text-link">{translate('openDemoTrade')} <ArrowRight size={16}/></Link>;
 		if(variant==='trade')return <Link href="/wallet" className="text-link">{translate('reviewRealAccountActivity')} <ArrowRight size={16}/></Link>;
-		if(variant==='market')return <Link href="/trade" className="asset-link">{translate('openTradingWorkspace')} <ArrowUpRight size={15}/></Link>;
+		if(variant==='market')return <Link href={data.user.accountMode==='DEMO'?'/trade':'/wallet'} className="asset-link">{data.user.accountMode==='DEMO'?translate('openTradingWorkspace'):'Review wallet activity'} <ArrowUpRight size={15}/></Link>;
 		return <div className="home-auth-actions"><Link href="/dashboard" className="button-primary"><LayoutDashboard size={16}/> {translate('dashboard')}</Link><Link href="/wallet" className="button-secondary"><Wallet size={16}/> {data.user.accountMode} {translate('account')}</Link></div>;
 	}
 	if(variant==='trade')return <Link href="/login?callbackUrl=%2Ftrade" className="text-link">{translate('viewTradingWorkspace')} <ArrowRight size={16}/></Link>;

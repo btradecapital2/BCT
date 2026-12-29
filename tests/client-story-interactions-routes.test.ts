@@ -103,7 +103,7 @@ describe('client story comments and likes',()=>{
 
 		expect(response.status).toBe(200);
 		expect(await response.json()).toMatchObject({
-			comments:[{id:'comment-1',content:'A helpful experience.',authorLabel:'Aurevia member'}],
+			comments:[{id:'comment-1',content:'A helpful experience.',authorLabel:'BtradeCapital member'}],
 		});
 		expect(mocks.commentFindMany).toHaveBeenCalledWith(expect.objectContaining({
 			where:{storyId:'story-1',status:'APPROVED'},
@@ -235,7 +235,7 @@ describe('client story comments and likes',()=>{
 		}));
 
 		expect(getResponse.status).toBe(200);
-		expect(await getResponse.json()).toMatchObject({comments:[{authorLabel:'Aurevia member'}],commentCount:2});
+		expect(await getResponse.json()).toMatchObject({comments:[{authorLabel:'BtradeCapital member'}],commentCount:2});
 		expect(postResponse.status).toBe(201);
 		expect(await postResponse.json()).toMatchObject({comment:{status:'PENDING',canDelete:true},commentCount:2});
 	});

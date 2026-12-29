@@ -56,6 +56,7 @@ type MarketUpdate={symbol:string;price:number;change:number;changePercent:number
 type TradeMessage={text:string;kind:'error'|'success'|'info'};
 function normalizedSymbol(value:string){return value.toUpperCase().replace(/[^A-Z0-9]/g,"")}
 function isFailedOrder(order:Order){return order.status==='REJECTED'||order.status==='FAILED'}
+function isRealTradingUnavailable(mode:'DEMO'|'REAL'|'LOADING'):boolean{return mode==='REAL'}
 function formatBookUpdate(value?:string){
 	if(!value)return null;
 	const timestamp=Date.parse(value);
@@ -718,6 +719,7 @@ export default function Trade() {
       }
     }
   }
+  if(isRealTradingUnavailable(accountMode))return <div data-section="trade-unavailable"><Nav/><main className="account-page"><header className="account-page-header"><span className="account-kicker">REAL ACCOUNT</span><h1>REAL trading is unavailable</h1><p>Trading is available in Demo mode only. Real account services remain available for your wallet, deposits, withdrawals, and transaction history.</p><Link className="btn bg-gold text-black" href="/wallet">Open Real wallet</Link></header></main></div>;
   return (
     <div data-section="trade">
       <Nav />

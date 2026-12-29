@@ -78,6 +78,12 @@ enum DocumentStatus {
   RESUBMISSION_REQUIRED
 }
 
+enum UserStorageDocumentKind {
+  USER
+  COMPANY
+  CONTRACT
+}
+
 enum OrderSide {
   BUY
   SELL
@@ -471,6 +477,7 @@ model User {
   termsAcceptedAt                  DateTime?
   kycStatus                        KycStatus                         @default(PENDING)
   kycDocuments                     KycDocument[]
+  storageDocuments                 UserStorageDocument[]
   emailVerifiedAt                  DateTime?
   verifiedAt                       DateTime?
   profileDetailsLastEditedAt       DateTime?
@@ -1212,6 +1219,21 @@ model KycDocument {
 
   @@index([userId, status, uploadedAt])
   @@index([verificationId, kind])
+}
+
+model UserStorageDocument {
+  id         String                  @id @default(cuid())
+  userId     String
+  user       User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       UserStorageDocumentKind
+  filename   String                  @db.VarChar(255)
+  storageKey String                  @unique
+  mimeType   String                  @db.VarChar(128)
+  size       Int
+  createdAt  DateTime                @default(now())
+  updatedAt  DateTime                @updatedAt
+
+  @@index([userId, kind, createdAt])
 }
 
 model Instrument {

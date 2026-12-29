@@ -366,7 +366,7 @@ export default function UserDashboardExperience(){
 				<nav className="mobile-money-actions" aria-label="Quick account actions">
 					{overview.accountMode==='REAL'?<Link href="/wallet?type=DEPOSIT"><span><ArrowDownLeft size={17}/></span>Deposit</Link>:<Link href="/markets"><span><Search size={17}/></span>Markets</Link>}
 					{overview.accountMode==='REAL'?<Link href="/wallet?type=WITHDRAWAL"><span><ArrowUpRight size={17}/></span>Withdraw</Link>:<Link href="/portfolio"><span><BriefcaseBusiness size={17}/></span>Portfolio</Link>}
-					<Link href="/trade"><span><ArrowLeftRight size={17}/></span>Trade</Link>
+					{overview.accountMode==='DEMO'&&<Link href="/trade"><span><ArrowLeftRight size={17}/></span>Trade</Link>}
 				</nav>
 				<section className="mobile-summary-section" aria-labelledby="mobile-assets-heading">
 					<header><h2 id="mobile-assets-heading">My assets</h2><Link href="/portfolio">See all <ArrowRight size={13}/></Link></header>
@@ -385,7 +385,7 @@ export default function UserDashboardExperience(){
 				<UserMetric label={`${customerMode} ${overview.accountMode==='DEMO'?'virtual cash':'account balance'}`} value={formatDisplayUsd(overview.balances[overview.accountMode]||'0')} detail={overview.accountMode==='DEMO'?`Available Demo cash · ${formatDisplayUsd(overview.demoStartingBalance||'5000.00')} starting allocation`:'Internal USD ledger balance'} active icon={overview.accountMode==='DEMO'?WalletCards:ShieldCheck}/>
 				<UserMetric label={`${customerMode} portfolio value`} value={displayUsd(overview.portfolioSummary.totalValue,formatDisplayUsd)} detail={overview.accountMode==='DEMO'?'Virtual cash + practice positions':'Cash + current market values + allocated principal'} active icon={ChartNoAxesCombined}/>
 				<UserMetric label="Open positions" value={String(overview.positions.length)} detail={`In ${customerMode} mode`} icon={BriefcaseBusiness}/>
-				<UserMetric label="Open orders" value={String(overview.openOrders.length)} detail={`In ${customerMode} mode`} icon={Activity}/>
+				{overview.accountMode==='DEMO'&&<UserMetric label="Open orders" value={String(overview.openOrders.length)} detail={`In ${customerMode} mode`} icon={Activity}/>}
 			</section>
 			{overview.accountMode==='DEMO'&&<DemoAccountControls startingBalance={overview.demoStartingBalance||'5000.00'} onReset={refreshOverview}/>}
 			{overview.unreconciledPaperPositionCount>0&&<p className="user-dashboard-real-note">Some earlier positions need wallet reconciliation and are excluded from account value and profit/loss. No balance or historical record has been changed.</p>}
@@ -418,13 +418,13 @@ export default function UserDashboardExperience(){
 						<AssetAllocation overview={overview}/>
 						<section className="user-dashboard-panel" aria-labelledby="user-positions-heading">
 							<header className="user-dashboard-panel-heading"><div><span className="user-dashboard-eyebrow">ACTIVE {customerMode} MODE</span><h2 id="user-positions-heading">Positions</h2><p>Open positions at current internal instrument prices.</p></div><Link className="user-dashboard-panel-link" href="/portfolio">Portfolio <ArrowRight size={14}/></Link></header>
-							{overview.positions.length?<div className="user-dashboard-table-wrap"><table className="user-dashboard-table"><thead><tr><th>Instrument</th><th>Side</th><th>Quantity</th><th>Value</th></tr></thead><tbody>{overview.positions.slice(0,5).map(position=><tr key={position.id}><td><b>{position.instrument.symbol}</b><small>{position.instrument.name}</small></td><td className={position.side==='BUY'?'is-positive':'is-negative'}>{position.side}</td><td>{Number(position.quantity).toLocaleString(undefined,{maximumFractionDigits:6})}</td><td>{displayUsd(position.marketValue,formatDisplayUsd)}</td></tr>)}</tbody></table></div>:<div className="user-dashboard-empty"><BriefcaseBusiness size={19}/><p>No open positions in {customerMode} mode.</p><Link href="/trade">Explore supported markets <ArrowRight size={13}/></Link></div>}
+							{overview.positions.length?<div className="user-dashboard-table-wrap"><table className="user-dashboard-table"><thead><tr><th>Instrument</th><th>Side</th><th>Quantity</th><th>Value</th></tr></thead><tbody>{overview.positions.slice(0,5).map(position=><tr key={position.id}><td><b>{position.instrument.symbol}</b><small>{position.instrument.name}</small></td><td className={position.side==='BUY'?'is-positive':'is-negative'}>{position.side}</td><td>{Number(position.quantity).toLocaleString(undefined,{maximumFractionDigits:6})}</td><td>{displayUsd(position.marketValue,formatDisplayUsd)}</td></tr>)}</tbody></table></div>:<div className="user-dashboard-empty"><BriefcaseBusiness size={19}/><p>No open positions in {customerMode} mode.</p>{overview.accountMode==='DEMO'&&<Link href="/trade">Explore supported markets <ArrowRight size={13}/></Link>}</div>}
 						</section>
 					</div>
-					<section className="user-dashboard-panel" aria-labelledby="user-orders-heading">
+					{overview.accountMode==='DEMO'&&<section className="user-dashboard-panel" aria-labelledby="user-orders-heading">
 						<header className="user-dashboard-panel-heading"><div><span className="user-dashboard-eyebrow">ACTIVE {customerMode} MODE</span><h2 id="user-orders-heading">Open orders</h2><p>Orders owned by your current account mode.</p></div><Link className="user-dashboard-panel-link" href="/orders">Order history <ArrowRight size={14}/></Link></header>
 						{overview.openOrders.length?<div className="user-dashboard-table-wrap"><table className="user-dashboard-table"><thead><tr><th>Instrument</th><th>Side / Type</th><th>Quantity</th><th>Filled</th><th>Limit</th><th>Status</th></tr></thead><tbody>{overview.openOrders.map(order=><tr key={order.id}><td><b>{order.instrument.symbol}</b><small>{order.instrument.name}</small></td><td>{order.side} · {order.type}</td><td>{Number(order.quantity).toLocaleString(undefined,{maximumFractionDigits:6})}</td><td>{Number(order.filledQuantity).toLocaleString(undefined,{maximumFractionDigits:6})}</td><td>{order.price?formatDisplayUsd(order.price):'Market'}</td><td><span className="user-order-status">{order.status.replaceAll('_',' ')}</span></td></tr>)}</tbody></table></div>:<div className="user-dashboard-empty compact"><Clock3 size={18}/><p>There are no open orders for {customerMode} mode.</p></div>}
-					</section>
+					</section>}
 					{overview.accountMode==='REAL'&&<section className="user-dashboard-panel user-opportunities" aria-labelledby="user-opportunities-heading">
 						<header className="user-dashboard-panel-heading"><div><span className="user-dashboard-eyebrow">ADMIN-PUBLISHED</span><h2 id="user-opportunities-heading">Investment opportunities</h2><p>Available opportunities eligible for your current account mode.</p></div><Link className="user-dashboard-panel-link" href="/investments">Explore all <ArrowRight size={14}/></Link></header>
 						{overview.opportunities.length?<div className="user-opportunity-grid">{overview.opportunities.slice(0,3).map(item=><article key={item.id}><span className="user-opportunity-category">{item.category}</span><h3>{item.title}</h3><p>{item.description}</p><dl><div><dt>Minimum</dt><dd>{formatDisplayUsd(item.minimumAmount)}</dd></div><div><dt>Duration</dt><dd>{item.durationDays} days</dd></div><div><dt>Target return</dt><dd>{item.targetReturnPercent===null?'Not stated':`${Number(item.targetReturnPercent).toFixed(2)}%`}</dd></div></dl><Link href="/investments">Review opportunity <ArrowRight size={13}/></Link></article>)}</div>:<div className="user-dashboard-empty"><BriefcaseBusiness size={19}/><p>No opportunities are currently published for Real accounts.</p></div>}
@@ -433,7 +433,19 @@ export default function UserDashboardExperience(){
 				<aside className="user-dashboard-rail" aria-label="Account tools and updates">
 					<LocalClockCalendar/>
 					<section className="user-dashboard-panel user-wallet-panel" aria-labelledby="user-wallet-heading"><header className="user-dashboard-panel-heading"><div><span className="user-dashboard-eyebrow">{customerMode} WALLET</span><h2 id="user-wallet-heading">{overview.accountMode==='DEMO'?'Virtual cash':'My wallet'}</h2></div><WalletCards size={18}/></header><strong>{formatDisplayUsd(overview.portfolioSummary.cashBalance)}</strong><p>{overview.accountMode==='DEMO'?'Available S2 practice balance':'Available internal USD ledger balance'}</p>{overview.accountMode==='REAL'&&<div className="user-wallet-actions"><Link href="/wallet?type=DEPOSIT"><ArrowDownLeft size={14}/>Deposit</Link><Link href="/wallet?type=WITHDRAWAL"><ArrowUpRight size={14}/>Withdraw</Link></div>}</section>
-					<section className="user-dashboard-panel" aria-labelledby="user-quick-heading"><header className="user-dashboard-panel-heading"><div><span className="user-dashboard-eyebrow">YOUR WORKSPACE</span><h2 id="user-quick-heading">Quick actions</h2></div></header><div className="user-quick-actions"><QuickAction href="/trade" label="Trade markets" icon={Activity}/>{overview.accountMode==='REAL'&&<><QuickAction href="/investments" label="Explore investments" icon={BriefcaseBusiness}/><QuickAction href="/wallet" label="Manage wallet" icon={WalletCards}/><QuickAction href="/kyc" label="Identity verification" icon={ShieldCheck}/></>}</div></section>
+					<section className="user-dashboard-panel" aria-labelledby="user-quick-heading">
+						<header className="user-dashboard-panel-heading">
+							<div><span className="user-dashboard-eyebrow">YOUR WORKSPACE</span><h2 id="user-quick-heading">Quick actions</h2></div>
+						</header>
+						<div className="user-quick-actions">
+							{overview.accountMode==='DEMO'&&<QuickAction href="/trade" label="Trade markets" icon={Activity}/>}
+							{overview.accountMode==='REAL'&&<>
+								<QuickAction href="/investments" label="Explore investments" icon={BriefcaseBusiness}/>
+								<QuickAction href="/wallet" label="Manage wallet" icon={WalletCards}/>
+								<QuickAction href="/kyc" label="Identity verification" icon={ShieldCheck}/>
+							</>}
+						</div>
+					</section>
 					<details className="user-dashboard-panel user-activity-disclosure">
 						<summary className="user-activity-disclosure-heading"><span><span className="user-dashboard-eyebrow">ACCOUNT RECORDS</span><b>Recent activity</b></span><span className="user-activity-disclosure-meta"><ChevronDown size={15} aria-hidden="true"/></span></summary>
 						<div className="user-activity-disclosure-content"><ActivityList items={visibleRecentActivity}/><Link className="user-dashboard-panel-link" href="/activity">View full activity history <ArrowRight size={14}/></Link></div>

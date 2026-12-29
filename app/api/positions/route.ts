@@ -17,10 +17,9 @@ export async function GET(request:Request){
   const requestedMode=new URL(request.url).searchParams.get('accountMode');
   if(requestedMode&&requestedMode!==currentUser.accountMode)return NextResponse.json({error:'Position account mode does not match your active account.'},{status:409});
   const positions=await db.position.findMany({where:{userId:user.id,accountMode:currentUser.accountMode,status:'OPEN'},include:{instrument:true},orderBy:{openedAt:'desc'}});
-  const resolvePositionQuote=currentUser.accountMode===AccountMode.DEMO?resolveDemoExecutionQuote:resolveDemoExecutionQuote;
   const marketQuotes=await Promise.all(positions.map(async position=>{
    const closingSide=position.side==='BUY'?'SELL':'BUY';
-   try{return {id:position.id,quote:await resolvePositionQuote(position.instrument.symbol,closingSide,Number(position.instrument.price))}}catch{return {id:position.id,quote:null}}
+   try{return {id:position.id,quote:await resolveDemoExecutionQuote(position.instrument.symbol,closingSide,Number(position.instrument.price))}}catch{return {id:position.id,quote:null}}
   }));
   const quoteByPosition=new Map(marketQuotes.map(item=>[item.id,item.quote]));
   return NextResponse.json(jsonSafe(positions.map(position=>{

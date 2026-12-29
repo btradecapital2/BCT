@@ -64,13 +64,13 @@ describe('order route mode separation',()=>{
 		expect(mocks.placeOrder).not.toHaveBeenCalled();
 	});
 
-	it('rejects REAL execution when no provider is available',async()=>{
+	it('rejects REAL orders before they reach the trading service',async()=>{
 		mocks.requireUser.mockResolvedValue({id:'user-1',accountMode:AccountMode.REAL});
 		mocks.findUnique.mockResolvedValue({accountMode:AccountMode.REAL,status:'ACTIVE',role:'USER'});
-		mocks.placeOrder.mockRejectedValueOnce(new Error('REAL_EXECUTION_UNAVAILABLE'));
 		const response=await POST(request());
 		expect(response.status).toBe(503);
-		expect(mocks.placeOrder).toHaveBeenCalledWith('user-1',AccountMode.REAL,expect.objectContaining({instrumentId:'instrument-1'}),'route-order-key-001');
+		expect(mocks.placeOrder).not.toHaveBeenCalled();
+		expect(await response.json()).toMatchObject({error:'REAL trading is unavailable. Use Real account services for deposits, withdrawals, and wallet transactions.'});
 	});
 
 	it('returns a clear validation error when an order is below the USD minimum',async()=>{

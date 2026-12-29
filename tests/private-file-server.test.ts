@@ -35,8 +35,8 @@ describe('encrypted private-file retrieval',()=>{
 		});
 
 		expect(response?.headers.get('content-type')).toBe(encryptedPrivateFileMime);
-		expect(response?.headers.get('x-aurevia-file-key')).toBe('A'.repeat(512));
-		expect(response?.headers.get('x-aurevia-file-size')).toBe('5');
+		expect(response?.headers.get('x-btradecapital-file-key')).toBe('A'.repeat(512));
+		expect(response?.headers.get('x-btradecapital-file-size')).toBe('5');
 		expect(new Uint8Array(await response!.arrayBuffer())).toEqual(new Uint8Array(33));
 		expect(mocks.createPrivateSignedUrl).toHaveBeenCalledWith('tax','owner-1','owner-1/file.enc');
 	});

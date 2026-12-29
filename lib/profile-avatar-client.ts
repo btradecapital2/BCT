@@ -9,8 +9,8 @@ export async function resolveProfileAvatarResponse(response:Response,ownerId:str
 		const result=await response.json() as {url?:unknown};
 		return typeof result.url==='string'?{url:result.url,objectUrl:false}:{url:'',objectUrl:false};
 	}
-	const version=Number(response.headers.get('x-aurevia-avatar-version'));
-	const wrappedKey=response.headers.get('x-aurevia-avatar-key');
+	const version=Number(response.headers.get('x-btradecapital-avatar-version'));
+	const wrappedKey=response.headers.get('x-btradecapital-avatar-key');
 	if(version!==1||!wrappedKey)throw new Error('Encrypted profile photo metadata is invalid.');
 	const privateKey=await getEncryptionPrivateKey(readerId,version);
 	if(!privateKey)throw new Error('Set up or recover file encryption in Settings to view this private photo.');

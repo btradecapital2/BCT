@@ -78,16 +78,16 @@ export async function GET(request:Request){
 		const targetId=requestedUserId||user.id;
 		const profile=requestedUserId
 			?await db.$transaction(async tx=>{
-				const target=await tx.user.findUnique({where:{id:targetId,status:UserStatus.ACTIVE},select:{avatarKey:true,avatarEncryptionVersion:true}});
+				const target=await tx.user.findUnique({where:{id:targetId,status:UserStatus.ACTIVE},select:{avatarKey:true,avatarEncryptionVersion:true,role:true}});
 				if(!target)return null;
 				await tx.auditLog.create({data:{actorId:user.id,action:'ADMIN_USER_AVATAR_VIEWED',entity:'USER_AVATAR',entityId:targetId,metadata:{hasAvatar:!!target.avatarKey,encryptionVersion:target.avatarEncryptionVersion}}});
 				return target;
 			})
-			:await db.user.findUnique({where:{id:targetId,status:UserStatus.ACTIVE},select:{avatarKey:true,avatarEncryptionVersion:true}});
+			:await db.user.findUnique({where:{id:targetId,status:UserStatus.ACTIVE},select:{avatarKey:true,avatarEncryptionVersion:true,role:true}});
 		if(requestedUserId&&!profile)return NextResponse.json({error:'User account not found.'},{status:404,headers:noStore});
 		if(!profile?.avatarKey)return NextResponse.json({url:null},{headers:noStore});
 		if(profile.avatarEncryptionVersion===null||profile.avatarEncryptionVersion===undefined){
-			return NextResponse.json({url:await createPrivateSignedUrl('avatar',targetId,profile.avatarKey)},{headers:noStore});
+			return NextResponse.json({url:await createPrivateSignedUrl(profile.role==='ADMIN'?'adminAvatar':'avatar',targetId,profile.avatarKey)},{headers:noStore});
 		}
 		if(profile.avatarEncryptionVersion!==fileEncryptionVersion){
 			return NextResponse.json({error:'This encrypted profile photo version is not supported.'},{status:503,headers:noStore});
@@ -131,10 +131,12 @@ export async function GET(request:Request){
 export async function POST(request:Request){
 	let newKey:string|undefined;
 	let ownerId:string|undefined;
+	let storageArea:'avatar'|'adminAvatar'='avatar';
 	let committed=false;
 	try{
 		const user=await requireAvatarOwner();
 		ownerId=user.id;
+		storageArea=user.role==='ADMIN'?'adminAvatar':'avatar';
 		const contentLength=Number(request.headers.get('content-length')||0);
 		if(contentLength>maxBytes+64*1024)return NextResponse.json({error:'Profile photo must be 2 MB or smaller.'},{status:413,headers:noStore});
 		const form=await request.formData();
@@ -143,13 +145,13 @@ export async function POST(request:Request){
 			return NextResponse.json({error:'Choose a profile photo no larger than 2 MB.'},{status:400,headers:noStore});
 		}
 		const bytes=await normalizeAvatar(file);
-		const avatarKey=createPrivateObjectKey('avatar',user.id,'image/webp');
+		const avatarKey=createPrivateObjectKey(storageArea,user.id,'image/webp');
 		newKey=avatarKey;
 		const previous=await db.user.findUnique({
 			where:{id:user.id},
 			select:{avatarKey:true,avatarEncryptionVersion:true},
 		});
-		await uploadPrivateObject('avatar',user.id,avatarKey,bytes,'image/webp');
+		await uploadPrivateObject(storageArea,user.id,avatarKey,bytes,'image/webp');
 		await db.$transaction(async tx=>{
 			await tx.user.findUniqueOrThrow({where:{id:user.id},select:{id:true}});
 			const saved=await tx.user.updateMany({
@@ -176,7 +178,7 @@ export async function POST(request:Request){
 		if(previous?.avatarKey){
 			try{
 				await db.privateFileKeyEnvelope.deleteMany({where:{area:'avatar',storageKey:previous.avatarKey}});
-				await deletePrivateObject('avatar',user.id,previous.avatarKey);
+				await deletePrivateObject(storageArea,user.id,previous.avatarKey);
 			}catch(error){
 				console.error('[profile-avatar] Previous photo cleanup failed.',{errorName:error instanceof Error?error.name:'UnknownError'});
 			}
@@ -184,7 +186,7 @@ export async function POST(request:Request){
 		return NextResponse.json({ok:true,encryptionVersion:null},{status:201,headers:noStore});
 	}catch(error){
 		if(!committed&&newKey&&ownerId){
-			try{await deletePrivateObject('avatar',ownerId,newKey)}
+			try{await deletePrivateObject(storageArea,ownerId,newKey)}
 			catch(cleanupError){
 				console.error('[profile-avatar] Failed upload cleanup failed.',{errorName:cleanupError instanceof Error?cleanupError.name:'UnknownError'});
 			}
@@ -204,6 +206,7 @@ export async function POST(request:Request){
 export async function DELETE(){
 	try{
 		const user=await requireAvatarOwner();
+		const storageArea=user.role==='ADMIN'?'adminAvatar':'avatar';
 		const previous=await db.user.findUnique({
 			where:{id:user.id},
 			select:{avatarKey:true,avatarEncryptionVersion:true},
@@ -228,7 +231,7 @@ export async function DELETE(){
 				message:'Your profile photo was removed.',dedupeKey:`security:${user.id}:avatar-removed:${Date.now()}`,actionUrl:'/settings',
 			});
 		});
-		try{await deletePrivateObject('avatar',user.id,avatarKey)}
+		try{await deletePrivateObject(storageArea,user.id,avatarKey)}
 		catch(error){console.error('[profile-avatar] Removed-photo cleanup failed.',{errorName:error instanceof Error?error.name:'UnknownError'})}
 		return NextResponse.json({ok:true,removed:true},{headers:noStore});
 	}catch(error){

@@ -4,9 +4,9 @@ vi.mock('next-auth/middleware',()=>({withAuth:(handler:unknown)=>handler}));
 
 import middleware from '../proxy';
 
-function request(pathname:string,role?:'USER'|'ADMIN',search=''){
+function request(pathname:string,role?:'USER'|'ADMIN',search='',accountMode?:'DEMO'|'REAL'){
 	return {
-		nextauth:{token:role?{role}:null},
+		nextauth:{token:role?{role,...(accountMode?{accountMode}:{})}:null},
 		nextUrl:{pathname,search},
 		url:`https://aurevia.test${pathname}${search}`,
 	} as never;
@@ -60,6 +60,13 @@ describe('admin route middleware',()=>{
 
 		expect(response?.status).toBe(200);
 		expect(response?.headers.get('location')).toBeNull();
+	});
+
+	it.each(['/trade','/orders'])('redirects Real users away from the %s trading interface',async(pathname)=>{
+		const response=await middleware(request(pathname,'USER','', 'REAL'),{} as never);
+
+		expect(response?.status).toBe(307);
+		expect(response?.headers.get('location')).toBe('https://aurevia.test/dashboard');
 	});
 
 	it('allows an administrator to reauthenticate from a stale admin token',async()=>{

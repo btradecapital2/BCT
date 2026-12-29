@@ -4,7 +4,7 @@ import {FormEvent,useEffect,useRef,useState} from 'react';
 import {signOut,useSession} from 'next-auth/react';
 import Link from 'next/link';
 import {usePathname} from 'next/navigation';
-import {Activity,Bell,ChevronRight,CreditCard,Download,FileText,HeartHandshake,KeyRound,MessageCircle,Search,Settings2,ShieldCheck,Store,Trash2,UserRound,WalletCards} from 'lucide-react';
+import {Activity,Bell,ChevronRight,CreditCard,Download,FileText,FolderOpen,HeartHandshake,KeyRound,MessageCircle,Search,Settings2,ShieldCheck,Store,Trash2,UserRound,WalletCards} from 'lucide-react';
 import Nav from '@/components/Nav';
 import BrowserPushSettings from '@/components/BrowserPushSettings';
 import NotificationChannelPreferences from '@/components/NotificationChannelPreferences';
@@ -97,6 +97,7 @@ export default function Settings(){
 			{label:'Preferences',description:'Language, currency, appearance and notification controls',href:'/preferences',icon:Settings2},
 			{label:'Notifications',description:'View your account notifications',href:'/notifications',icon:Bell},
 			{label:'Applications',description:'Card applications and designs',href:'/cards',icon:CreditCard},
+			{label:'Your documents',description:'Upload personal, company, and contract documents',href:'/documents',icon:FolderOpen},
 			{label:'Activity history',description:'Review wallet transactions',href:'/wallet/transactions',icon:Activity},
 		]},
 		{title:'Payments',tone:'payments',links:[

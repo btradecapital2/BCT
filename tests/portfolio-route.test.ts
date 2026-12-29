@@ -212,7 +212,7 @@ describe('portfolio route provider valuation',()=>{
 
 		expect(response.status).toBe(200);
 		expect(result.positions[0]).toMatchObject({
-			currentPrice:'110',marketValue:'220',unrealizedPnl:'20',valuationStatus:'CURRENT',valuationSource:'Aurevia Internal',
+			currentPrice:'110',marketValue:'220',unrealizedPnl:'20',valuationStatus:'CURRENT',valuationSource:'BtradeCapital Internal',
 		});
 		expect(result.totalValue).toBe('470');
 		expect(result.marketDataMode).toBe('INTERNAL_SIMULATED');

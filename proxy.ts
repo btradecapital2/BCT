@@ -32,6 +32,10 @@ export default withAuth(function middleware(request:NextRequestWithAuth){
 		loginUrl.searchParams.set('callbackUrl',destination);
 		return NextResponse.redirect(loginUrl);
 	}
+	if(role==='USER'&&request.nextauth.token?.accountMode==='REAL'
+		&&['/trade','/orders'].some(route=>pathname===route||pathname.startsWith(`${route}/`))){
+		return NextResponse.redirect(new URL('/dashboard',request.url));
+	}
 	if(role==='ADMIN'&&!pathname.startsWith('/api/')&&pathname!=='/login')return NextResponse.redirect(new URL('/admin',request.url));
 	if(isProtectedRoute(pathname)&&role!=='USER'){
 		const loginUrl=new URL('/login',request.url);

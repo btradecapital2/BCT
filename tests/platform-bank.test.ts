@@ -38,7 +38,7 @@ describe('internal platform bank ledger controls',()=>{
 				userId:'user-1',
 				accountMode:'REAL',
 				code:'BANK:user-1:REAL:USD',
-				name:'Aurevia Bank account user-1 USD',
+				name:'BtradeCapital Bank account user-1 USD',
 				currency:'USD',
 			}],
 			skipDuplicates:true,

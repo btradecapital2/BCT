@@ -56,7 +56,8 @@ describe('profile avatar routes',()=>{
 		vi.clearAllMocks();
 		mocks.getServerSession.mockResolvedValue({user:{id:'verified-user',role:'USER'}});
 		mocks.assertCurrentTermsAccepted.mockResolvedValue(undefined);
-		mocks.findUnique.mockImplementation(async(args:{select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role:'USER',avatarKey:null,avatarEncryptionVersion:null};
 			if(args.select?.role)return {id:'verified-user',role:'USER',status:'ACTIVE'};
 			return {avatarKey:null,avatarEncryptionVersion:null};
 		});
@@ -78,7 +79,8 @@ describe('profile avatar routes',()=>{
 
 	it.each(['USER','ADMIN'] as const)('uploads a valid private photo for %s without encryption enrollment',async role=>{
 		mocks.getServerSession.mockResolvedValue({user:{id:'verified-user',role}});
-		mocks.findUnique.mockImplementation(async(args:{select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role,avatarKey:null,avatarEncryptionVersion:null};
 			if(args.select?.role)return {id:'verified-user',role,status:'ACTIVE'};
 			return {avatarKey:null,avatarEncryptionVersion:null};
 		});
@@ -87,7 +89,7 @@ describe('profile avatar routes',()=>{
 		expect(response.status).toBe(201);
 		expect(await response.json()).toEqual({ok:true,encryptionVersion:null});
 		expect(mocks.uploadPrivateObject).toHaveBeenCalledWith(
-			'avatar','verified-user','verified-user/avatar-key.webp',expect.any(Buffer),'image/webp',
+			role==='ADMIN'?'adminAvatar':'avatar','verified-user','verified-user/avatar-key.webp',expect.any(Buffer),'image/webp',
 		);
 		expect(mocks.updateMany).toHaveBeenCalledWith({
 			where:{id:'verified-user',avatarKey:null,avatarEncryptionVersion:null},
@@ -114,7 +116,8 @@ describe('profile avatar routes',()=>{
 	});
 
 	it('keeps legacy avatars on the existing authorized signed-URL path',async()=>{
-		mocks.findUnique.mockImplementation(async(args:{select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role:'USER',avatarKey:'verified-user/legacy.webp',avatarEncryptionVersion:null};
 			if(args.select?.role)return {id:'verified-user',role:'USER',status:'ACTIVE'};
 			return {avatarKey:'verified-user/legacy.webp',avatarEncryptionVersion:null};
 		});
@@ -127,7 +130,8 @@ describe('profile avatar routes',()=>{
 	});
 
 	it('requires a current recipient envelope before serving encrypted data',async()=>{
-		mocks.findUnique.mockImplementation(async(args:{select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role:'USER',avatarKey:'verified-user/encrypted.webp',avatarEncryptionVersion:1};
 			if(args.select?.role)return {id:'verified-user',role:'USER',status:'ACTIVE'};
 			return {avatarKey:'verified-user/encrypted.webp',avatarEncryptionVersion:1};
 		});
@@ -140,7 +144,8 @@ describe('profile avatar routes',()=>{
 
 	it('serves encrypted avatar bytes only to an active envelope recipient',async()=>{
 		mocks.getServerSession.mockResolvedValue({user:{id:'admin-1',role:'ADMIN'}});
-		mocks.findUnique.mockImplementation(async(args:{where?:{id?:string};select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{id?:string;status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role:'USER',avatarKey:'target-user/encrypted.webp',avatarEncryptionVersion:1};
 			if(args.select?.role)return {id:'admin-1',role:'ADMIN',status:'ACTIVE'};
 			return {avatarKey:'target-user/encrypted.webp',avatarEncryptionVersion:1};
 		});
@@ -152,7 +157,7 @@ describe('profile avatar routes',()=>{
 
 			expect(response.status).toBe(200);
 			expect(response.headers.get('content-type')).toBe('application/vnd.aurevia.encrypted-avatar');
-			expect(response.headers.get('x-aurevia-avatar-key')).toBe('C'.repeat(512));
+			expect(response.headers.get('x-btradecapital-avatar-key')).toBe('C'.repeat(512));
 			expect(new Uint8Array(await response.arrayBuffer())).toHaveLength(32);
 			expect(fetchMock).toHaveBeenCalledWith('https://storage.example/encrypted-photo',expect.objectContaining({cache:'no-store',redirect:'error'}));
 		}finally{vi.unstubAllGlobals()}
@@ -160,7 +165,8 @@ describe('profile avatar routes',()=>{
 
 	it('blocks an administrator whose encryption identity is missing or revoked',async()=>{
 		mocks.getServerSession.mockResolvedValue({user:{id:'admin-1',role:'ADMIN'}});
-		mocks.findUnique.mockImplementation(async(args:{select?:Record<string,unknown>})=>{
+		mocks.findUnique.mockImplementation(async(args:{where?:{status?:string};select?:Record<string,unknown>})=>{
+			if(args.where?.status)return {role:'USER',avatarKey:'target-user/encrypted.webp',avatarEncryptionVersion:1};
 			if(args.select?.role)return {id:'admin-1',role:'ADMIN',status:'ACTIVE'};
 			return {avatarKey:'target-user/encrypted.webp',avatarEncryptionVersion:1};
 		});

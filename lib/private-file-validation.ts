@@ -1,12 +1,15 @@
 import {hasPrivateFileExtension,matchesPrivateFileSignature} from './private-file-format';
 
-export type DirectPrivateFileArea='kyc'|'receipt'|'support'|'tax';
+export type DirectPrivateFileArea='kyc'|'receipt'|'support'|'tax'|'userDocument'|'companyDocument'|'contract';
 
 const allowedTypes:Record<DirectPrivateFileArea,readonly string[]>={
 	kyc:['application/pdf','image/jpeg','image/png','image/webp'],
 	receipt:['application/pdf','image/jpeg','image/png','image/webp'],
 	support:['application/pdf','image/jpeg','image/png','image/webp'],
 	tax:['application/pdf','image/jpeg','image/png','image/webp'],
+	userDocument:['application/pdf','image/jpeg','image/png','image/webp'],
+	companyDocument:['application/pdf','image/jpeg','image/png','image/webp'],
+	contract:['application/pdf','image/jpeg','image/png','image/webp'],
 };
 
 export class PrivateFileUploadError extends Error {

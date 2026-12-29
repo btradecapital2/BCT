@@ -27,6 +27,16 @@ beforeEach(()=>{
 	for(const key of ['BREVO_API_KEY','BREVO_SENDER_EMAIL','BREVO_SENDER_NAME','SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'])vi.stubEnv(key,'');
 	for(const key of akedlyKeys)vi.stubEnv(key,'');
 	vi.stubEnv('AKEDLY_ENABLED','');
+	for(const key of [
+		'SUPABASE_URL',
+		'SUPABASE_SECRET_KEY',
+		'SUPABASE_SERVICE_ROLE_KEY',
+		'NEXT_PUBLIC_SUPABASE_URL',
+		'NEXT_PUBLIC_SUPABASE_ANON_KEY',
+		'KYC_SUPABASE_URL',
+		'KYC_SUPABASE_SECRET_KEY',
+		'KYC_SUPABASE_SERVICE_ROLE_KEY',
+	])vi.stubEnv(key,'');
 });
 
 afterEach(()=>{
@@ -196,7 +206,7 @@ describe('retired Akedly integration',()=>{
 		});
 
 		describe('private Supabase Storage readiness',()=>{
-			it('checks that each application bucket exists and is private',async()=>{
+			it('checks all requested and existing story-media buckets',async()=>{
 				vi.stubEnv('SUPABASE_URL','https://main-storage.example.test');
 				vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY',serviceRoleJwt);
 				const fetcher=vi.fn(async(input:RequestInfo|URL)=>{
@@ -208,8 +218,8 @@ describe('retired Akedly integration',()=>{
 				const result=await checkIntegration('supabase_storage');
 
 				expect(result.status).toBe('CONNECTED');
-				expect(result.detail).toContain('All required application buckets exist and are private');
-				expect(fetcher).toHaveBeenCalledTimes(7);
+				expect(result.detail).toContain('All eight requested buckets and existing story-media buckets are accessible');
+				expect(fetcher).toHaveBeenCalledTimes(10);
 				expect(JSON.stringify(result)).not.toContain(serviceRoleJwt);
 			});
 

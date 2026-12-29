@@ -123,7 +123,7 @@ export default function BitcoinConversionExperience(){
 					<label className="wallet-convert-confirm" title="Confirm conversion" aria-label="Confirm conversion"><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/></label>
 				</div>}
 				{error&&<span className="sr-only" role="alert">{error}</span>}
-				{result&&<div className="wallet-convert-result" role="status" aria-label={`Conversion ${orderStatus||result.order.status}`}><Check size={15}/><span>{result.finalAmount} {result.finalCurrency}</span><Link className="wallet-convert-icon-button" href="/orders" title="View orders" aria-label="View orders"><ArrowRight size={17}/></Link></div>}
+				{result&&<div className="wallet-convert-result" role="status" aria-label={`Conversion ${orderStatus||result.order.status}`}><Check size={15}/><span>{result.finalAmount} {result.finalCurrency}</span><Link className="wallet-convert-icon-button" href="/wallet/transactions" title="View wallet activity" aria-label="View wallet activity"><ArrowRight size={17}/></Link></div>}
 				<div className="wallet-convert-actions">
 					<button className="wallet-convert-icon-button" type="button" title="Preview conversion" aria-label="Preview conversion" onClick={()=>void createPreview()} disabled={!canPreview}>{previewing?<LoaderCircle size={17} className="animate-spin"/>:<ArrowLeftRight size={17}/>}</button>
 					<button className="wallet-convert-icon-button is-primary" type="submit" title={`Confirm ${direction==='BUY'?'buy':'sell'}`} aria-label={`Confirm ${direction==='BUY'?'buy':'sell'}`} disabled={!canSubmit}>{submitting?<LoaderCircle size={17} className="animate-spin"/>:<ArrowUpRight size={17}/>}</button>

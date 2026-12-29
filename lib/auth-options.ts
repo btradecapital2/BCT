@@ -10,7 +10,7 @@ import {createNotification} from '@/lib/notifications';
 import {RateLimitError,rateLimit} from '@/lib/rate-limit';
 import {matchesConfiguredAdminIdentity,matchesConfiguredAdminPassword,resolveCredentialLookup} from '@/lib/credential-lookup';
 import {getServerConfiguration} from '@/lib/config/env';
-import {AUTH_SESSION_MAX_AGE_SECONDS,getAuthSessionMaxAge,isAuthSessionExpired} from '@/lib/auth-session';
+import {AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS,AUTH_SESSION_MAX_AGE_SECONDS,getAuthSessionExpiry,getAuthSessionMaxAge,isAuthSessionExpired} from '@/lib/auth-session';
 import {hashSessionId} from '@/lib/security';
 import {clearPersistentRateLimit,persistentRateLimit} from '@/lib/security-rate-limit';
 import {verifyWebAuthnAuthentication} from '@/lib/webauthn';
@@ -50,6 +50,7 @@ type AuthCurrentUser={
 type AuthSessionValidationRow=AuthCurrentUser&{
   securitySessionId:string|null;
   securitySessionLastActivityAt:Date|null;
+  securitySessionCreatedAt:Date|null;
 };
 const pendingAuthSessionValidations=new Map<string,Promise<AuthSessionValidationRow[]>>();
 async function withAuthDatabaseTimeout<T>(operation:()=>Promise<T>,operationName:string,startedAt:number,metrics:AuthDatabaseMetrics){
@@ -120,7 +121,8 @@ function getSessionValidationRows(userId:string,sessionId:unknown,startedAt:numb
         u."activeSessionId",
         u."activeSessionUpdatedAt",
         s."id" AS "securitySessionId",
-        s."lastActivityAt" AS "securitySessionLastActivityAt"
+        s."lastActivityAt" AS "securitySessionLastActivityAt",
+        s."createdAt" AS "securitySessionCreatedAt"
       FROM "User" AS u
       LEFT JOIN "SecuritySession" AS s
         ON s."userId" = u."id"
@@ -223,7 +225,7 @@ export const authOptions:NextAuthOptions={
             metadata:{status:'SUCCESS',authMethod:'webauthn'},
           },
         });
-        return {id:user.id,email:user.email,name:user.name,role:user.role,accountMode:user.accountMode,sessionId,rememberDevice};
+        return {id:user.id,email:user.email,name:user.name,role:user.role,accountMode:user.accountMode,sessionId,rememberDevice,sessionStartedAt:now.getTime()};
       }
       const username=(c?.username||'').trim();
       const email=(c?.email||username).trim().toLowerCase();
@@ -319,7 +321,7 @@ export const authOptions:NextAuthOptions={
         });
       }
       await writeLoginAudit('SUCCESS',authenticatedUser.id,sessionId);
-      return {id:authenticatedUser.id,email:authenticatedUser.email,name:authenticatedUser.name,role:authenticatedUser.role,accountMode:authenticatedUser.accountMode,sessionId,rememberDevice};
+      return {id:authenticatedUser.id,email:authenticatedUser.email,name:authenticatedUser.name,role:authenticatedUser.role,accountMode:authenticatedUser.accountMode,sessionId,rememberDevice,sessionStartedAt:now.getTime()};
       }catch(error){
         const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
         const category=authFailureCategory(error);
@@ -336,8 +338,12 @@ export const authOptions:NextAuthOptions={
   })],
   callbacks:{
     async jwt({token,user,trigger}){
-      if(user){token.id=user.id;token.name=user.name;token.email=user.email;token.role=user.role;token.accountMode=user.accountMode;token.sessionId=user.sessionId;token.rememberDevice=user.rememberDevice===true;token.authValidatedAt=Date.now();}
+      if(user){token.id=user.id;token.name=user.name;token.email=user.email;token.role=user.role;token.accountMode=user.accountMode;token.sessionId=user.sessionId;token.rememberDevice=user.rememberDevice===true;token.sessionStartedAt=user.sessionStartedAt;token.authValidatedAt=Date.now();}
       if(!token.id)return token;
+      if(typeof token.sessionStartedAt==='number'&&isAuthSessionExpired(new Date(token.sessionStartedAt),Date.now(),AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS)){
+        token.id='';token.name=null;token.email=null;token.role=undefined;token.accountMode=undefined;token.sessionId=undefined;token.sessionStartedAt=undefined;token.authValidatedAt=undefined;
+        return token;
+      }
       const sessionMaxAgeSeconds=getAuthSessionMaxAge(token.rememberDevice===true);
       const startedAt=performance.now();
       const metrics:AuthDatabaseMetrics={waitMs:0,queryCount:0,queries:[]};
@@ -374,13 +380,13 @@ export const authOptions:NextAuthOptions={
         }
 
         let current:AuthCurrentUser|null=null;
-        let activeSession: {id:string;lastActivityAt:Date}|null=null;
+        let activeSession: {id:string;lastActivityAt:Date;createdAt:Date|null}|null=null;
         let usesLegacySession=false;
         try{
           const [row]=await getSessionValidationRows(String(token.id),token.sessionId,startedAt,metrics);
           current=row??null;
           if(row?.securitySessionId&&row.securitySessionLastActivityAt){
-            activeSession={id:row.securitySessionId,lastActivityAt:row.securitySessionLastActivityAt};
+            activeSession={id:row.securitySessionId,lastActivityAt:row.securitySessionLastActivityAt,createdAt:row.securitySessionCreatedAt};
           }
         }catch(error){
           if(!isPrismaSchemaMismatch(error))throw error;
@@ -395,30 +401,44 @@ export const authOptions:NextAuthOptions={
             metrics,
           );
           if(current&&current.activeSessionId===token.sessionId&&!isAuthSessionExpired(current.activeSessionUpdatedAt,Date.now(),sessionMaxAgeSeconds)){
-            activeSession={id:'legacy-session',lastActivityAt:current.activeSessionUpdatedAt!};
+            activeSession={id:'legacy-session',lastActivityAt:current.activeSessionUpdatedAt!,createdAt:typeof token.sessionStartedAt==='number'?new Date(token.sessionStartedAt):null};
           }
         }
         if(!activeSession&&current&&current.activeSessionId&&current.activeSessionId===token.sessionId&&!isAuthSessionExpired(current.activeSessionUpdatedAt,Date.now(),sessionMaxAgeSeconds)){
           const oldTimestamp=current.activeSessionUpdatedAt!;
+          const sessionCreatedAt=typeof token.sessionStartedAt==='number'?new Date(token.sessionStartedAt):null;
+          if(!sessionCreatedAt||isAuthSessionExpired(sessionCreatedAt,Date.now(),AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS)){
+            token.id='';token.name=null;token.email=null;token.role=undefined;token.accountMode=undefined;token.sessionId=undefined;token.sessionStartedAt=undefined;token.authValidatedAt=undefined;
+            return token;
+          }
           try{
-            activeSession=await withAuthDatabaseTimeout(()=>db.securitySession.create({data:{userId:String(token.id),sessionHash:hashSessionId(token.sessionId!),createdAt:oldTimestamp,lastActivityAt:oldTimestamp,expiresAt:new Date(oldTimestamp.getTime()+sessionMaxAgeSeconds*1000)},select:{id:true,lastActivityAt:true}}),'legacy_session_migration',startedAt,metrics);
+            activeSession=await withAuthDatabaseTimeout(()=>db.securitySession.create({data:{userId:String(token.id),sessionHash:hashSessionId(token.sessionId!),createdAt:sessionCreatedAt,lastActivityAt:oldTimestamp,expiresAt:getAuthSessionExpiry(oldTimestamp,sessionCreatedAt,sessionMaxAgeSeconds)},select:{id:true,lastActivityAt:true,createdAt:true}}),'legacy_session_migration',startedAt,metrics);
           }catch(error){
             if(isPrismaSchemaMismatch(error)){
               usesLegacySession=true;
-              activeSession={id:'legacy-session',lastActivityAt:oldTimestamp};
+              activeSession={id:'legacy-session',lastActivityAt:oldTimestamp,createdAt:sessionCreatedAt};
             }else{
               if(!(error instanceof Prisma.PrismaClientKnownRequestError&&error.code==='P2002'))throw error;
-              activeSession=await withAuthDatabaseTimeout(()=>db.securitySession.findFirst({where:{userId:String(token.id),sessionHash:hashSessionId(token.sessionId!),revokedAt:null,expiresAt:{gt:new Date()}},select:{id:true,lastActivityAt:true}}),'security_session_revalidation',startedAt,metrics);
+              activeSession=await withAuthDatabaseTimeout(()=>db.securitySession.findFirst({where:{userId:String(token.id),sessionHash:hashSessionId(token.sessionId!),revokedAt:null,expiresAt:{gt:new Date()}},select:{id:true,lastActivityAt:true,createdAt:true}}),'security_session_revalidation',startedAt,metrics);
             }
           }
         }
+        if(activeSession&&(!activeSession.createdAt||isAuthSessionExpired(activeSession.createdAt,Date.now(),AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS))){
+          activeSession=null;
+        }
+        if(activeSession?.createdAt&&typeof token.sessionStartedAt!=='number')token.sessionStartedAt=activeSession.createdAt.getTime();
         if(!current||current.status!=='ACTIVE'||!activeSession){
           if(user?.id)await recordInitialSessionValidationFailure(!current?'SESSION_USER_NOT_FOUND':current.status!=='ACTIVE'?'ACCOUNT_INACTIVE':'SECURITY_SESSION_NOT_ACTIVE');
-          token.id='';token.name=null;token.email=null;token.role=undefined;token.accountMode=undefined;token.sessionId=undefined;token.authValidatedAt=undefined;
+          token.id='';token.name=null;token.email=null;token.role=undefined;token.accountMode=undefined;token.sessionId=undefined;token.sessionStartedAt=undefined;token.authValidatedAt=undefined;
         }
         else{
           if(Date.now()-activeSession.lastActivityAt.getTime()>5*60_000){
             const renewedAt=new Date();
+            const sessionCreatedAt=activeSession.createdAt;
+            if(!sessionCreatedAt){
+              token.id='';token.name=null;token.email=null;token.role=undefined;token.accountMode=undefined;token.sessionId=undefined;token.sessionStartedAt=undefined;token.authValidatedAt=undefined;
+              return token;
+            }
             const renewal=usesLegacySession
               ?await withAuthDatabaseTimeout(()=>db.user.updateMany({
                 where:{id:String(token.id),activeSessionId:token.sessionId},
@@ -426,7 +446,7 @@ export const authOptions:NextAuthOptions={
               }),'legacy_session_activity_refresh',startedAt,metrics)
               :await withAuthDatabaseTimeout(()=>db.securitySession.updateMany({
                 where:{id:activeSession!.id,revokedAt:null,expiresAt:{gt:renewedAt}},
-                data:{lastActivityAt:renewedAt,expiresAt:new Date(renewedAt.getTime()+sessionMaxAgeSeconds*1000)},
+                data:{lastActivityAt:renewedAt,expiresAt:getAuthSessionExpiry(renewedAt,sessionCreatedAt,sessionMaxAgeSeconds)},
               }),'session_activity_refresh',startedAt,metrics);
             if(renewal.count!==1){
               token.id='';
@@ -435,6 +455,7 @@ export const authOptions:NextAuthOptions={
               token.role=undefined;
               token.accountMode=undefined;
               token.sessionId=undefined;
+              token.sessionStartedAt=undefined;
               token.authValidatedAt=undefined;
               return token;
             }
@@ -462,6 +483,7 @@ export const authOptions:NextAuthOptions={
         token.role=undefined;
         token.accountMode=undefined;
         token.sessionId=undefined;
+        token.sessionStartedAt=undefined;
         token.authValidatedAt=undefined;
         return token;
       }

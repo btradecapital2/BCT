@@ -2,7 +2,7 @@ import {beforeEach,describe,expect,it,vi} from 'vitest';
 import {createHash} from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import {matchesConfiguredAdminIdentity,matchesConfiguredAdminPassword,resolveCredentialLookup} from '../lib/credential-lookup';
-import {AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS,AUTH_SESSION_MAX_AGE_SECONDS,AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS,getAuthSessionCookieName,getAuthSessionMaxAge,isAuthSessionExpired} from '../lib/auth-session';
+import {AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS,AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS,AUTH_SESSION_MAX_AGE_SECONDS,AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS,getAuthSessionCookieName,getAuthSessionExpiry,getAuthSessionMaxAge,isAuthSessionExpired} from '../lib/auth-session';
 
 const authMocks=vi.hoisted(()=>({
 	userFindFirst:vi.fn(),
@@ -85,12 +85,13 @@ describe('auth session expiration',()=>{
     expect(getAuthSessionCookieName(false)).toBe('next-auth.session-token');
   });
 
-  it('uses a long-lived session until logout regardless of the legacy remember-device option',()=>{
-    expect(getAuthSessionMaxAge(false)).toBe(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS);
-    expect(getAuthSessionMaxAge(true)).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
-    expect(AUTH_SESSION_MAX_AGE_SECONDS).toBe(100*365*24*60*60);
-    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(AUTH_SESSION_MAX_AGE_SECONDS);
-    expect(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).toBe(AUTH_SESSION_MAX_AGE_SECONDS);
+  it('uses a short idle timeout by default and a bounded remembered session',()=>{
+    expect(getAuthSessionMaxAge(false)).toBe(30*60);
+    expect(getAuthSessionMaxAge(true)).toBe(30*24*60*60);
+    expect(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS).toBe(30*24*60*60);
+    expect(AUTH_SESSION_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
+    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(30*60);
+    expect(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
     expect(authOptions.session?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
     expect(authOptions.jwt?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
   });
@@ -105,6 +106,13 @@ describe('auth session expiration',()=>{
 
   it('treats a missing session timestamp as stale',()=>{
     expect(isAuthSessionExpired(null,now)).toBe(true);
+  });
+
+  it('caps renewed expiry at the absolute session lifetime',()=>{
+    const createdAt=new Date(now-AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS*1000+60_000);
+    const lastActivityAt=new Date(now);
+    expect(getAuthSessionExpiry(lastActivityAt,createdAt,AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).getTime())
+      .toBe(now+60_000);
   });
 });
 
@@ -440,6 +448,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:new Date(),
+			securitySessionCreatedAt:new Date(Date.now()-60_000),
 		}]);
 		const token={id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO',sessionId:'opaque-token',authValidatedAt:Date.now()-1_000};
 
@@ -462,11 +471,35 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:null,
 			securitySessionLastActivityAt:null,
+			securitySessionCreatedAt:null,
 		}]);
 		const token={id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO',sessionId:'opaque-token',authValidatedAt:Date.now()};
 
 		await expect(jwtCallback()({token} as never)).resolves.toMatchObject({id:'',role:undefined,sessionId:undefined});
 		expect(authMocks.queryRaw).toHaveBeenCalledOnce();
+	});
+
+	it('rejects a recently active session after its absolute lifetime',async()=>{
+		authMocks.queryRaw.mockResolvedValue([{
+			id:'user-1',
+			name:'User',
+			email:'user@example.invalid',
+			role:'USER',
+			status:'ACTIVE',
+			accountMode:'DEMO',
+			activeSessionId:null,
+			activeSessionUpdatedAt:null,
+			securitySessionId:'security-session-1',
+			securitySessionLastActivityAt:new Date(),
+			securitySessionCreatedAt:new Date(Date.now()-AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS*1000),
+		}]);
+
+		const token=await jwtCallback()({token:{
+			id:'user-1',role:'USER',sessionId:'opaque-token',authValidatedAt:Date.now(),
+		}} as never);
+
+		expect(token).toMatchObject({id:'',sessionId:undefined,sessionStartedAt:undefined});
+		expect(authMocks.securitySessionUpdateMany).not.toHaveBeenCalled();
 	});
 
 	it('audits a fresh login whose server session cannot be validated',async()=>{
@@ -481,6 +514,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:null,
 			securitySessionLastActivityAt:null,
+			securitySessionCreatedAt:null,
 		}]);
 		const user={id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO',sessionId:'opaque-token'};
 
@@ -508,6 +542,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:new Date(),
+			securitySessionCreatedAt:new Date(Date.now()-60_000),
 		}]);
 		const token={id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO',sessionId:'opaque-token',authValidatedAt:Date.now()-1_000};
 
@@ -538,6 +573,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:lastActivityAt,
+			securitySessionCreatedAt:new Date(Date.now()-60_000),
 		}]);
 		await expect(Promise.all([first,second])).resolves.toEqual([
 			expect.objectContaining({id:'user-1',sessionId:'opaque-token'}),
@@ -558,6 +594,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:lastActivityAt,
+			securitySessionCreatedAt:new Date(Date.now()-24*60*60_000),
 		}]);
 		authMocks.securitySessionUpdateMany.mockResolvedValue({count:1});
 		const beforeRenewal=Date.now();
@@ -570,7 +607,8 @@ describe('database-backed session validation',()=>{
 		const renewal=authMocks.securitySessionUpdateMany.mock.calls[0][0];
 		expect(renewal.where).toMatchObject({id:'security-session-1',revokedAt:null});
 		expect(renewal.data.lastActivityAt).toBeInstanceOf(Date);
-		expect(renewal.data.expiresAt.getTime()).toBeGreaterThanOrEqual(beforeRenewal+AUTH_SESSION_MAX_AGE_SECONDS*1000);
+		expect(renewal.data.expiresAt.getTime()).toBeGreaterThanOrEqual(beforeRenewal+AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS*1000-1_000);
+		expect(renewal.data.expiresAt.getTime()).toBeLessThanOrEqual(beforeRenewal+AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS*1000+1_000);
 	});
 
 	it('fails closed and identifies database timings when session queries fail',async()=>{
@@ -651,6 +689,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:null,
 			securitySessionLastActivityAt:null,
+			securitySessionCreatedAt:null,
 		}]);
 		const result=await jwtCallback()({token:{
 			id:'user-1',role:'USER',accountMode:'DEMO',sessionId:'opaque-token',authValidatedAt:Date.now()-20_000,
@@ -724,6 +763,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:lastActivityAt,
+			securitySessionCreatedAt:new Date(Date.now()-60_000),
 		}]),3_000)));
 		const warning=vi.spyOn(console,'warn').mockImplementation(()=>{});
 
@@ -752,6 +792,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:lastActivityAt,
+			securitySessionCreatedAt:new Date(Date.now()-60_000),
 		}]);
 		const info=vi.spyOn(console,'info').mockImplementation(()=>{});
 
@@ -785,7 +826,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:new Date(),
 		});
 
-		const token=await jwtCallback()({token:{id:'user-1',role:'USER',sessionId:'opaque-token'}} as never);
+		const token=await jwtCallback()({token:{id:'user-1',role:'USER',sessionId:'opaque-token',sessionStartedAt:Date.now()-60_000}} as never);
 
 		expect(token).toMatchObject({id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO'});
 		expect(authMocks.userFindUnique).toHaveBeenCalledOnce();
@@ -807,7 +848,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:new Date(),
 		});
 
-		const token=await jwtCallback()({token:{id:'user-1',role:'USER',sessionId:'opaque-token'}} as never);
+		const token=await jwtCallback()({token:{id:'user-1',role:'USER',sessionId:'opaque-token',sessionStartedAt:Date.now()-60_000}} as never);
 
 		expect(token).toMatchObject({id:'user-1',name:'User',email:'user@example.invalid',role:'USER',accountMode:'DEMO'});
 		expect(authMocks.userFindUnique).toHaveBeenCalledOnce();

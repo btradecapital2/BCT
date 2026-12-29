@@ -295,7 +295,7 @@ export default function Day2TradingExperience(){
 				</section>
 			</>}
 			<footer className="mt-5 flex flex-wrap gap-4 text-sm">
-				<Link className="text-link" href="/trade">Existing Demo / Real trading</Link>
+				<Link className="text-link" href="/trade">Demo trading</Link>
 				<Link className="text-link" href="/markets">Market catalogue</Link>
 			</footer>
 		</main>

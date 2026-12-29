@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import {signOut,useSession} from 'next-auth/react';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
-import {Activity,ArrowLeft,ArrowRight,BadgeCheck,Bell,BriefcaseBusiness,Building2,ClipboardCheck,CreditCard,FileCheck2,Handshake,Landmark,LayoutDashboard,LogOut,Menu,MessageSquareText,Newspaper,Radio,ReceiptText,Search,Settings2,ShieldCheck,SlidersHorizontal,Sparkles,Trash2,UsersRound,WalletCards,X} from 'lucide-react';
+import {Activity,ArrowLeft,ArrowRight,BadgeCheck,Bell,BriefcaseBusiness,Building2,ClipboardCheck,CreditCard,FileCheck2,Handshake,HardDrive,Landmark,LayoutDashboard,LogOut,Menu,MessageSquareText,Newspaper,Radio,ReceiptText,Search,Settings2,ShieldCheck,SlidersHorizontal,Sparkles,Trash2,UsersRound,WalletCards,X} from 'lucide-react';
 import AureviaIcon from '@/components/AureviaIcon';
 import ProfileAvatar from '@/components/ProfileAvatar';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -55,6 +55,7 @@ const groups=[
 	]},
 	{title:'System',links:[
 		{href:'/admin/command-center',label:'AI & API command center',icon:Sparkles},
+		{href:'/admin/storage',label:'Storage management',icon:HardDrive},
 		{href:'/admin/activity',label:'Activity Management',icon:Activity},
 		{href:'/admin/audit-logs',label:'Notifications & audit',icon:Bell},
 		{href:'/admin/settings',label:'Settings',icon:SlidersHorizontal},

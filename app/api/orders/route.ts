@@ -66,6 +66,7 @@ export async function POST(request:Request){
 		const currentUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true,role:true}});
 		if(!currentUser||currentUser.status!=='ACTIVE'||currentUser.role!=='USER')return NextResponse.json({error:'This account cannot submit orders.'},{status:403});
 		if(input.accountMode&&input.accountMode!==currentUser.accountMode)return NextResponse.json({error:'Order account mode does not match your active account.'},{status:409});
+		if(currentUser.accountMode===AccountMode.REAL)return NextResponse.json({error:'REAL trading is unavailable. Use Real account services for deposits, withdrawals, and wallet transactions.'},{status:503});
 		await distributedRateLimit(`order-submit:${user.id}`,10,60_000);
 		const order=await placeOrder(user.id,currentUser.accountMode,input,idempotencyKey);
 		if(!order)throw new Error('ORDER_SUBMISSION_RETURNED_NO_ORDER');

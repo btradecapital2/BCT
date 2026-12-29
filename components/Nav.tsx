@@ -64,6 +64,7 @@ const moreMenuGroups=[
  ]},
 ];
 const realOnlyNavigationPaths=new Set(['/investments','/wallet?action=DEPOSIT','/wallet?action=WITHDRAWAL','/wallet/transactions','/wallet/convert','/bank','/kyc','/cards','/tax-services']);
+const realTradingNavigationPaths=new Set(['/trade','/orders']);
 const customerAccountMode=(mode:'DEMO'|'REAL')=>getAccountModeDisplayName(mode);
 
 export default function Nav(){
@@ -115,9 +116,13 @@ export default function Nav(){
  const currentMode=data?.user?.accountMode;
  const visibleDestinations=userDestinations.filter(item=>
   (currentMode!=='DEMO'||!realOnlyNavigationPaths.has(item.href))&&
+  (currentMode!=='REAL'||!realTradingNavigationPaths.has(item.href))&&
   (item.href!=='/tax-services'||taxServicesAvailable),
  );
- const visibleMoreMenuGroups=moreMenuGroups.map(group=>({...group,links:group.links.filter(item=>currentMode!=='DEMO'||!realOnlyNavigationPaths.has(item.href))})).filter(group=>group.links.length>0);
+ const visibleMoreMenuGroups=moreMenuGroups.map(group=>({...group,links:group.links.filter(item=>
+  (currentMode!=='DEMO'||!realOnlyNavigationPaths.has(item.href))&&
+  (currentMode!=='REAL'||!realTradingNavigationPaths.has(item.href)),
+ )})).filter(group=>group.links.length>0);
  const matchingPages=marketSearch.trim()?visibleDestinations.filter(item=>`${item.label} ${item.group}`.toLowerCase().includes(marketSearch.trim().toLowerCase())).slice(0,5):[];
  const matchingMarkets=marketSearch.trim()?AVAILABLE_MARKET_ASSETS.filter(asset=>`${asset.id} ${asset.name} ${asset.ticker}`.toLowerCase().includes(marketSearch.trim().toLowerCase())).slice(0,6):[];
  async function changeMode(accountMode:'DEMO'|'REAL'){
@@ -294,7 +299,7 @@ export default function Nav(){
   {!homeRoute&&<nav aria-label="Primary account navigation" className="user-bottom-navigation">
    <Link href="/dashboard" prefetch={pathname==='/login'?false:undefined} aria-label="Dashboard" aria-current={pathname==='/dashboard'?'page':undefined} className={pathname==='/dashboard'?'is-active':''}><House size={20} strokeWidth={1.8}/><span>Dashboard</span></Link>
    <Link href="/markets" aria-current={active('/markets')?'page':undefined} className={active('/markets')?'is-active':''}><LineChart size={20} strokeWidth={1.8}/><span>Markets</span></Link>
-   <Link href="/trade" aria-label="Trade markets" aria-current={active('/trade')?'page':undefined} className={`user-bottom-trade ${active('/trade')?'is-active':''}`}><ArrowLeftRight size={22} strokeWidth={2}/><span>Trade</span></Link>
+   {data.user.accountMode==='DEMO'&&<Link href="/trade" aria-label="Trade markets" aria-current={active('/trade')?'page':undefined} className={`user-bottom-trade ${active('/trade')?'is-active':''}`}><ArrowLeftRight size={22} strokeWidth={2}/><span>Trade</span></Link>}
    <Link href="/portfolio" aria-current={active('/portfolio')?'page':undefined} className={active('/portfolio')?'is-active':''}><ChartNoAxesCombined size={20} strokeWidth={1.8}/><span>Portfolio</span></Link>
   <button ref={userBottomMenuButtonRef} type="button" className={open||moreRouteActive?'is-active':''} aria-label={open?'Close More navigation':'More navigation'} aria-expanded={open} aria-controls="user-more-menu" onClick={()=>setOpen(value=>!value)}><MoreHorizontal size={20} strokeWidth={1.8}/><span>More</span></button>
   </nav>}
@@ -344,12 +349,12 @@ export default function Nav(){
      <section className="nav-menu-group" aria-labelledby="nav-investing-heading">
       <h2 className="nav-menu-section" id="nav-investing-heading">INVESTING</h2>
       <Link href="/markets" onClick={close} aria-current={active('/markets')?'page':undefined}><LineChart size={16} aria-hidden="true"/>{translate('markets')}</Link>
-      <Link href="/trade" onClick={close} aria-current={active('/trade')?'page':undefined}><ActivityIcon/>{translate('trade')}</Link>
+      {data?.user?.accountMode==='DEMO'&&<Link href="/trade" onClick={close} aria-current={active('/trade')?'page':undefined}><ActivityIcon/>{translate('trade')}</Link>}
       <Link href="/investments" onClick={close} aria-current={active('/investments')?'page':undefined}><BriefcaseBusiness size={16} aria-hidden="true"/>Opportunities</Link>
      </section>
      <section className="nav-menu-group" aria-labelledby="nav-portfolio-heading">
       <h2 className="nav-menu-section" id="nav-portfolio-heading">PORTFOLIO</h2>
-      <Link href="/orders" onClick={close} aria-current={active('/orders')?'page':undefined}>{translate('orders')}</Link>
+      {data?.user?.accountMode==='DEMO'&&<Link href="/orders" onClick={close} aria-current={active('/orders')?'page':undefined}>{translate('orders')}</Link>}
       <Link href="/wallet/transactions" onClick={close} aria-current={active('/wallet/transactions')?'page':undefined}><History size={16} aria-hidden="true"/>History</Link>
         <Link href="/broadcasts" onClick={close} aria-current={active('/broadcasts')?'page':undefined}><Radio size={16} aria-hidden="true"/>Live broadcasts</Link>
      </section>

@@ -3,7 +3,7 @@ import {getServerConfiguration} from '@/lib/config/env';
 import {getMarketAsset,isExternalMarketDataSource} from '@/lib/live-market';
 import {getAdditionalMarketProviderKeys,getMarketQuoteWithFallback} from '@/lib/market-data-service';
 import {getMarketProviderReadiness} from '@/lib/market-data/provider-manager';
-import {getPrivateStorageBucketNames,privateStorageProviderErrorCode} from '@/lib/private-storage';
+import {getPrivateStorageBucketNames,privateStorageProviderErrorCode,requiredStorageBucketIds} from '@/lib/private-storage';
 import {createKycSupabaseClient} from '@/lib/kyc-supabase-client';
 import {isPushSubscriptionEncryptionAvailable} from '@/lib/push-notifications';
 import {isTotpEncryptionAvailable} from '@/lib/security';
@@ -92,7 +92,8 @@ async function checkSupabaseStorage(){
 	if(!config.url)return item('supabase_storage','Supabase Storage','NOT_CONFIGURED','SUPABASE_URL or NEXT_PUBLIC_SUPABASE_URL is missing.','Private KYC and receipt file storage');
 	if(config.serviceKeyType==='invalid')return item('supabase_storage','Supabase Storage','CONFIGURATION_REQUIRED','Set SUPABASE_SECRET_KEY to an sb_secret key or SUPABASE_SERVICE_ROLE_KEY to a legacy service_role JWT.','Private KYC, receipts, and user-uploaded file storage');
 	try{
-		const buckets=getPrivateStorageBucketNames();
+		const buckets=[...new Set([...requiredStorageBucketIds,...getPrivateStorageBucketNames()])];
+		const publicImages=new Set(['avatars','admin-avatars','platform-assets']);
 		const checks=await Promise.all(buckets.map(async bucket=>{
 			const endpoint=new URL(`/storage/v1/bucket/${encodeURIComponent(bucket)}`,config.url);
 			if(endpoint.protocol!=='https:'&&endpoint.hostname!=='localhost')return {bucket,status:'CONFIGURATION_REQUIRED' as const,detail:'Storage URL must use HTTPS.'};
@@ -115,13 +116,13 @@ async function checkSupabaseStorage(){
 					return {bucket,status,detail:`Storage bucket check returned HTTP ${response.status}${providerCode?` (${providerCode})`:''}.`};
 				}
 				const result=await response.json() as {id?:unknown;public?:unknown};
-				if(result.id!==bucket||result.public!==false)return {bucket,status:'CONFIGURATION_REQUIRED' as const,detail:`Required bucket "${bucket}" must exist and remain private.`};
+				if(result.id!==bucket||typeof result.public!=='boolean'||(result.public&&!publicImages.has(bucket)))return {bucket,status:'CONFIGURATION_REQUIRED' as const,detail:`Required bucket "${bucket}" must exist${publicImages.has(bucket)?'':' and remain private'}.`};
 				return {bucket,status:'CONNECTED' as const,detail:''};
 			}catch{return {bucket,status:'DISCONNECTED' as const,detail:`Storage bucket "${bucket}" could not be reached.`};}
 		}));
 		const failure=checks.find(check=>check.status!=='CONNECTED');
-		if(failure)return item('supabase_storage','Supabase Storage',failure.status,failure.detail,'Private KYC, receipts, and user-uploaded file storage');
-		return item('supabase_storage','Supabase Storage','CONNECTED','All required application buckets exist and are private.','Private KYC, receipts, and user-uploaded file storage');
+		if(failure)return item('supabase_storage','Supabase Storage',failure.status,failure.detail,'Private documents, profile images, platform assets, and story media');
+		return item('supabase_storage','Supabase Storage','CONNECTED','All eight requested buckets and existing story-media buckets are accessible; private document buckets remain private.','Private documents, profile images, platform assets, and story media');
 	}catch{return item('supabase_storage','Supabase Storage','DISCONNECTED','Storage endpoint could not be reached.','Private KYC, receipts, and user-uploaded file storage');}
 }
 

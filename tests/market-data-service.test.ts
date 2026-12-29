@@ -198,7 +198,7 @@ describe('market-data service provider boundaries',()=>{
 		mocks.getSearch.mockResolvedValue(null);
 		mocks.getIndicator.mockResolvedValue(null);
 		await expect(searchMarketSymbols('Apple',10,providers)).resolves.toMatchObject({
-			source:'Aurevia Internal',results:[expect.objectContaining({symbol:'AAPL',name:'Apple Inc.'})],
+			source:'BtradeCapital Internal',results:[expect.objectContaining({symbol:'AAPL',name:'Apple Inc.'})],
 		});
 		await expect(getMarketIndicator('AAPL','ema','1d',5,providers)).rejects.toBeInstanceOf(MarketDataError);
 	});

@@ -60,10 +60,10 @@ export async function resolvePrivateFileResponse(
 		if(typeof result.url!=='string')throw new Error('Private document response is invalid.');
 		return {url:result.url,objectUrl:false};
 	}
-	const version=Number(response.headers.get('x-aurevia-file-version'));
-	const contentType=response.headers.get('x-aurevia-file-content-type');
-	const wrappedKey=response.headers.get('x-aurevia-file-key');
-	const expectedSize=Number(response.headers.get('x-aurevia-file-size'));
+	const version=Number(response.headers.get('x-btradecapital-file-version'));
+	const contentType=response.headers.get('x-btradecapital-file-content-type');
+	const wrappedKey=response.headers.get('x-btradecapital-file-key');
+	const expectedSize=Number(response.headers.get('x-btradecapital-file-size'));
 	if(version!==fileEncryptionVersion||!contentType||!wrappedKey||!Number.isSafeInteger(expectedSize)||expectedSize<1){
 		throw new Error('Encrypted private-file metadata is invalid.');
 	}

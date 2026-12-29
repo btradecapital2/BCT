@@ -24,6 +24,7 @@ jobs:
       RENDER_SERVICE_ID: ${{ inputs.render_service_id || vars.RENDER_SERVICE_ID }}
       RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
       RENDER_PUBLIC_URL: ${{ vars.RENDER_PUBLIC_URL }}
+      REQUESTED_COMMIT_SHA: ${{ inputs.commit_sha }}
     steps:
       - name: Verify Render API credential
         run: |
@@ -37,6 +38,10 @@ jobs:
         run: |
           set -euo pipefail
           if test -n "$RENDER_DEPLOY_HOOK_URL" && test -z "$RENDER_API_KEY"; then
+            if test "$GITHUB_REF" != 'refs/heads/main' || test -n "$REQUESTED_COMMIT_SHA"; then
+              echo 'A Render deploy hook cannot target a specific commit; use the Render API credential to deploy this branch.'
+              exit 1
+            fi
             curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" -o /tmp/deploy-hook.json
             echo 'Deployment requested through the configured Render deploy hook.'
             echo hook > /tmp/deploy-mode
@@ -44,8 +49,11 @@ jobs:
           fi
           test -n "$RENDER_API_KEY" || exit 1
           test -n "$RENDER_SERVICE_ID" || { echo 'RENDER_SERVICE_ID input or repository variable is required for API deployment.'; exit 1; }
-          requested='${{ inputs.commit_sha }}'
-          sha="${requested:-${GITHUB_SHA}}"
+          sha="${REQUESTED_COMMIT_SHA:-${GITHUB_SHA}}"
+          if [[ ! "$sha" =~ ^[0-9a-fA-F]{40}$ ]]; then
+            echo 'A full 40-character commit SHA is required.'
+            exit 1
+          fi
           echo "Commit: $sha"
           : > /tmp/services.json
           if test -n "$RENDER_SERVICE_ID"; then
@@ -102,9 +110,14 @@ jobs:
               raise SystemExit(f'Render root directory update could not be confirmed: {root!r}')
           print('Render root directory confirmed as repository root.')
           PY
-          deploy=$(curl -fsS -X POST "https://api.render.com/v1/services/$service_id/deploys" -H "Authorization: Bearer $RENDER_API_KEY" -H 'Accept: application/json' -H 'Content-Type: application/json' -d '{}')
+          deploy=$(curl -fsS -X POST "https://api.render.com/v1/services/$service_id/deploys" -H "Authorization: Bearer $RENDER_API_KEY" -H 'Accept: application/json' -H 'Content-Type: application/json' -d "{\"commitId\":\"$sha\"}")
           deploy_id=$(printf '%s' "$deploy" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d.get("id") or d.get("deploy",{}).get("id") or "")')
           test -n "$deploy_id" || { echo 'Render did not return a deploy id.'; exit 1; }
+          deployed_sha=$(printf '%s' "$deploy" | python3 -c 'import json,sys; d=json.load(sys.stdin); c=d.get("commit") or {}; print(c.get("id") or "")')
+          if test -n "$deployed_sha" && test "$deployed_sha" != "$sha"; then
+            echo 'Render returned a deploy for a different commit.'
+            exit 1
+          fi
           echo "Deploy id: $deploy_id"
           echo "$service_id" > /tmp/service_id
           echo "$deploy_id" > /tmp/deploy_id

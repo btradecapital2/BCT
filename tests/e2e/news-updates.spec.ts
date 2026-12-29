@@ -1,19 +1,19 @@
 import {expect,test} from '@playwright/test';
 
-const videoUrl='/media/news-demo.mp4';
+const videoUrl='/Videos/aurevia-intro-desktop.mp4';
 const items=[
 	{
 		id:'video-story',
-		title:'BtradeCapital market briefing video',
+		title:'Aurevia market briefing video',
 		summary:'A video briefing with a readable summary.',
 		canonicalUrl:videoUrl,
-		publisher:'BtradeCapital Editorial',
+		publisher:'Aurevia Editorial',
 		category:'VIDEO',
 		publishedAt:'2026-11-17T07:00:00.000Z',
 		thumbnailUrl:null,
 		contentType:'editorial-link',
 		mediaSource:{kind:'video',url:videoUrl},
-		source:{key:'aurevia',displayName:'BtradeCapital Editorial',providerType:'EDITORIAL'},
+		source:{key:'aurevia',displayName:'Aurevia Editorial',providerType:'EDITORIAL'},
 	},
 	{
 		id:'embed-story',
@@ -62,8 +62,8 @@ test('news cards and video players fit phone, tablet, and desktop widths',async(
 	await page.goto('/news');
 	const cards=page.locator('.news-feed-item');
 	await expect(cards).toHaveCount(0);
-	await expect(page.getByRole('region',{name:'BtradeCapital TV'})).toBeVisible();
-	await expect(page.getByRole('heading',{name:'BtradeCapital TV',exact:true})).toBeVisible();
+	await expect(page.getByRole('region',{name:'Aurevia TV'})).toBeVisible();
+	await expect(page.getByRole('heading',{name:'Aurevia TV',exact:true})).toBeVisible();
 	for(const width of [320,375,390,430,768,1024,1440]){
 		await page.setViewportSize({width,height:900});
 		const geometry=await page.evaluate(()=>{
@@ -131,7 +131,7 @@ test('homepage video section uses its full grid width on mobile and desktop',asy
 	}
 });
 
-test('BtradeCapital TV keeps selected programs inside the platform',async({page})=>{
+test('Aurevia TV keeps selected programs inside the platform',async({page})=>{
 	await mockNewsFeed(page);
 	await page.setViewportSize({width:1280,height:900});
 	const response=await page.goto('/news');
@@ -139,8 +139,8 @@ test('BtradeCapital TV keeps selected programs inside the platform',async({page}
 	expect(contentSecurityPolicy).toContain('https://www.youtube-nocookie.com');
 	expect(contentSecurityPolicy).toContain('https://player.vimeo.com');
 
-	const stage=page.getByRole('region',{name:'BtradeCapital TV'});
-	await expect(stage.getByRole('heading',{name:'BtradeCapital market briefing video'})).toBeVisible();
+	const stage=page.getByRole('region',{name:'Aurevia TV'});
+	await expect(stage.getByRole('heading',{name:'Aurevia market briefing video'})).toBeVisible();
 	await stage.locator('.news-tv-lineup-dropdown summary').click();
 	await expect(stage.getByRole('button',{name:/Market perspective from our video partners/})).toHaveAttribute('aria-pressed','false');
 	await stage.getByRole('button',{name:/Market perspective from our video partners/}).click();
@@ -151,7 +151,7 @@ test('BtradeCapital TV keeps selected programs inside the platform',async({page}
 	await expect(stage.getByRole('button',{name:/Market perspective from our video partners/})).toHaveAttribute('aria-pressed','true');
 });
 
-test('BtradeCapital TV loads playable video links independently of the selected news category',async({page})=>{
+test('Aurevia TV loads playable video links independently of the selected news category',async({page})=>{
 	const mediaItem=items[0];
 	const nonVideoItem={...mediaItem,id:'article-link',canonicalUrl:'https://example.test/article',mediaSource:null};
 	const mediaRequests:string[]=[];
@@ -167,7 +167,7 @@ test('BtradeCapital TV loads playable video links independently of the selected 
 	});
 
 	await page.goto('/news');
-	const stage=page.getByRole('region',{name:'BtradeCapital TV'});
+	const stage=page.getByRole('region',{name:'Aurevia TV'});
 	await expect(stage.getByRole('heading',{name:mediaItem.title})).toBeVisible();
 	await expect(stage.locator('video')).toHaveAttribute('src',videoUrl);
 	await page.getByLabel('Category').selectOption('ECONOMIC_NEWS');
@@ -179,7 +179,7 @@ test('BtradeCapital TV loads playable video links independently of the selected 
 test('direct video reports loading errors, retries, plays, pauses, mutes, fullscreen, and replays',async({page})=>{
 	await mockNewsFeed(page);
 	let firstVideoRequest=true;
-	await page.route('**/media/news-demo.mp4',route=>{
+	await page.route('**/Videos/aurevia-intro-desktop.mp4',route=>{
 		if(firstVideoRequest){
 			firstVideoRequest=false;
 			return route.abort();
@@ -189,7 +189,7 @@ test('direct video reports loading errors, retries, plays, pauses, mutes, fullsc
 
 	await page.setViewportSize({width:390,height:844});
 	await page.goto('/news');
-	const player=page.getByRole('region',{name:'BtradeCapital TV'}).getByRole('group',{name:'BtradeCapital market briefing video video'});
+	const player=page.getByRole('region',{name:'Aurevia TV'}).getByRole('group',{name:'Aurevia market briefing video video'});
 	await expect(player.getByRole('alert')).toContainText('This video could not be loaded or played.');
 	await player.getByRole('button',{name:'Retry video'}).click();
 

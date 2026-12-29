@@ -365,9 +365,9 @@ test('public stories publish for visitors and members with role, schedule, expir
 		const membersStory=await createStory(`E2E members story ${randomUUID()}`,'PUBLISHED','REGISTERED_USERS');
 		const expiredStory=await createStory(`E2E expiring story ${randomUUID()}`,'PUBLISHED','PUBLIC',{expiresAt:new Date(now+60_000)});
 		const png=PNG.sync.write(new PNG({width:1,height:1}));
-		const publicImage=await adminPage.request.post(`/api/admin/stories/${publicStory.id}/media`,{multipart:{file:{name:'story.png',mimeType:'image/png',buffer:png},altText:'BtradeCapital story artwork'}});
+		const publicImage=await adminPage.request.post(`/api/admin/stories/${publicStory.id}/media`,{multipart:{file:{name:'story.png',mimeType:'image/png',buffer:png},altText:'Aurevia story artwork'}});
 		expect(publicImage.status()).toBe(201);
-		const publicVideo=await adminPage.request.post(`/api/admin/stories/${publicStory.id}/media`,{multipart:{file:{name:'story.mp4',mimeType:'video/mp4',buffer:Buffer.from('\u0000\u0000\u0000\u0000ftypisom','binary')},altText:'BtradeCapital story video'}});
+		const publicVideo=await adminPage.request.post(`/api/admin/stories/${publicStory.id}/media`,{multipart:{file:{name:'story.mp4',mimeType:'video/mp4',buffer:Buffer.from('\u0000\u0000\u0000\u0000ftypisom','binary')},altText:'Aurevia story video'}});
 		expect(publicVideo.status()).toBe(201);
 		const draftVideo=await adminPage.request.post(`/api/admin/stories/${draftStory.id}/media`,{multipart:{file:{name:'draft.mp4',mimeType:'video/mp4',buffer:Buffer.from('\u0000\u0000\u0000\u0000ftypisom','binary')}}});
 		expect(draftVideo.status()).toBe(201);
@@ -447,11 +447,11 @@ test('public stories publish for visitors and members with role, schedule, expir
 
 test('support backend failures are reported without a fabricated answer',async({page})=>{
 	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
-	await page.route('**/api/support/assistant',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'BtradeCapital AI is temporarily unavailable.'})}));
+	await page.route('**/api/support/assistant',route=>route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({error:'Aurevia AI is temporarily unavailable.'})}));
 	await page.goto('/support');
-	await page.getByRole('textbox',{name:'Ask BtradeCapital AI'}).fill('How do REAL and DEMO account modes work?');
+	await page.getByRole('textbox',{name:'Ask Aurevia AI'}).fill('How do REAL and DEMO account modes work?');
 	await page.getByRole('button',{name:'Send question'}).click();
-	await expect(page.locator('#assistant').getByRole('alert')).toContainText('BtradeCapital AI is temporarily unavailable.');
+	await expect(page.locator('#assistant').getByRole('alert')).toContainText('Aurevia AI is temporarily unavailable.');
 	await expect(page.getByText(/DEMO trades are practice activity/)).toHaveCount(0);
 });
 
@@ -467,7 +467,7 @@ test('provider health reports market data and Demo execution',async({page})=>{
 	await expect(marketData).toContainText('Provider data is read-only and never used to move funds or price order execution.');
 });
 
-test('BtradeCapital Verify is first-party and legacy upload flows fail closed',async({page})=>{
+test('Aurevia Verify is first-party and legacy upload flows fail closed',async({page})=>{
 	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
 	await dismissInstallPrompt(page);
 	await page.goto('/kyc');
@@ -876,7 +876,7 @@ test('login and registration fields receive real pointer and keyboard input',asy
 
 	await page.goto('/register');
 	await waitForStartup(page);
-	await expect(page.getByRole('dialog',{name:'Install BtradeCapital App'})).toHaveCount(0);
+	await expect(page.getByRole('dialog',{name:'Install Aurevia App'})).toHaveCount(0);
 	await typeInto(page,page.getByRole('textbox',{name:'First name'}),'Browser');
 	await typeInto(page,page.getByLabel('Last name'),'Input Test');
 	const dateOfBirth=page.getByLabel('Date of birth');
@@ -1369,7 +1369,7 @@ test('global chat support and photo testimonials work for signed-in customers',a
 		await expect(adminPage).toHaveURL(/\/admin\/audit-logs/);
 		await expect(adminPage.locator('.admin-topbar-icon .admin-unread-dot')).toHaveCount(0);
 		const storyResponse=await adminPage.request.post('/api/admin/client-stories',{data:{
-			displayName:'BtradeCapital editorial testimonial',
+			displayName:'Aurevia editorial testimonial',
 			title:'A simpler way to manage my finances',
 			quote:'The platform gives me a clear view of my account.',
 			rating:5,
@@ -1488,7 +1488,7 @@ test('startup releases page interaction if session initialization is delayed',as
 	});
 	await page.goto('/login');
 	await waitForStartup(page);
-	const startup=page.getByRole('status',{name:'Loading BtradeCapital'});
+	const startup=page.getByRole('status',{name:'Loading Aurevia Exchange'});
 	await expect(startup).toHaveCount(0);
 	const email=page.getByLabel('Email address');
 	await email.fill('qa@example.invalid');
@@ -1497,7 +1497,7 @@ test('startup releases page interaction if session initialization is delayed',as
 	releaseSession();
 	await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
 	await page.getByRole('navigation',{name:'Website navigation'}).getByRole('link',{name:'Create an account'}).click();
-	await expect(page.getByRole('heading',{name:'Welcome to BtradeCapital.'})).toBeVisible();
+	await expect(page.getByRole('heading',{name:'Welcome to Aurevia Exchange.'})).toBeVisible();
 	await expect(startup).toBeHidden();
 	await page.goBack();
 	await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
@@ -1650,7 +1650,7 @@ test('watchlists persist across refresh and remain isolated between accounts',as
 	await expect(page.locator('#watchlist-select option',{hasText:'User A private list'})).toHaveCount(1);
 	await expect(page.locator('.live-watch-row').filter({hasText:'AAPL'})).toBeVisible();
 
-	const installDialog=page.getByRole('dialog',{name:'Install BtradeCapital App'});
+	const installDialog=page.getByRole('dialog',{name:'Install Aurevia App'});
 	await expect(installDialog).toHaveCount(0);
 	await logout(page);
 	await loginAs(page,fixture('LEGACY_USER_EMAIL'),fixture('LEGACY_USER_PASSWORD'));
@@ -1828,7 +1828,7 @@ test('three card designs preserve proportions and support keyboard, pointer, and
 	await waitForStartup(page);
 	await dismissInstallPrompt(page);
 	await expect(page.getByRole('radio')).toHaveCount(3);
-	for(const name of ['BtradeCapital Signature','BtradeCapital Gold','BtradeCapital Black']){
+	for(const name of ['Aurevia Signature','Aurevia Gold','Aurevia Black']){
 		await expect(page.getByText(name,{exact:true}).first()).toBeVisible();
 	}
 
@@ -2422,7 +2422,7 @@ test('account-mode changes initialize and isolate wallet, trade, history, and su
 	expect(await readModeIds('/api/positions','REAL')).toEqual(realPositionIds);
 	await assertLedgerBalancesUnchanged();
 	await page.goto('/dashboard');
-	await expect(page.getByText('REAL funding is credited only through existing administrator-approved requests. Balances shown are internal BtradeCapital ledger records.')).toHaveCount(0);
+	await expect(page.getByText('REAL funding is credited only through existing administrator-approved requests. Balances shown are internal Aurevia ledger records.')).toHaveCount(0);
 	for(const viewport of [{width:375,height:812},{width:1440,height:900}]){
 		test.setTimeout(300_000);
 		await page.setViewportSize(viewport);
@@ -2705,7 +2705,7 @@ test('Wallet shows the internal funding workflow only in REAL Mode and survives 
 		await selectAccountMode(page,'DEMO');
 		await page.goto('/wallet');
 		await expect(page.getByRole('heading',{name:/wallet|funding/i}).first()).toBeVisible();
-		await expect(page.locator('.wallet-signature-brand')).toContainText('BTRADECAPITAL');
+		await expect(page.locator('.wallet-signature-brand')).toContainText('AUREVIA');
 		await expect(page.locator('.wallet-signature-brand')).toContainText('ACCOUNT WALLET');
 		await expect(page.locator('.wallet-card-art')).toBeVisible();
 		await expect(page.locator('.wallet-signature-card')).toContainText('Available balance');
@@ -2772,7 +2772,7 @@ test('DEMO trading supports cash-backed buy and owned-unit sell execution',async
 		const instrument=tradePage.getByRole('button',{name:new RegExp(symbol.replace('/','\\/'))});
 		await expect(instrument).toBeVisible();
 		await instrument.click();
-		await expect(tradePage.locator('.live-chart-data-status')).toContainText('S2 · BtradeCapital DEMO');
+		await expect(tradePage.locator('.live-chart-data-status')).toContainText('S2 · Aurevia DEMO');
 		await expect(tradePage.getByText('Demo price',{exact:true}).first()).toBeVisible();
 		const startingWalletResponse=await tradePage.request.get('/api/wallet');
 		expect(startingWalletResponse.ok()).toBe(true);
@@ -2864,7 +2864,7 @@ test('DEMO trading supports cash-backed buy and owned-unit sell execution',async
 		expect(Number(portfolio.cashBalance)).toBeGreaterThan(0);
 		expect(Number(wallet.balance)).toBe(Number(ledger.balance));
 		expect(Number(portfolio.cashBalance)).toBe(Number(ledger.balance));
-		expect(portfolio.holdings.some((holding:{category:string;name:string})=>holding.category==='Cash'&&holding.name==='BtradeCapital wallet cash')).toBe(true);
+		expect(portfolio.holdings.some((holding:{category:string;name:string})=>holding.category==='Cash'&&holding.name==='Aurevia wallet cash')).toBe(true);
 		expect(ledger.transactions.some((entry:{transaction:{reference:string}})=>entry.transaction.reference===`TRADE:BUY:${buyOrder.id}`)).toBe(true);
 		expect(ledger.transactions.some((entry:{transaction:{reference:string}})=>entry.transaction.reference===`TRADE:SELL:${sellOrder.id}`)).toBe(true);
 		const privateActivity=await activityResponse.json();
@@ -3253,12 +3253,12 @@ test('admin can target an offer to multiple users and closing it preserves accep
 	}
 });
 
-test('BtradeCapital AI support escalation reaches admin and admin response appears with notification',async({page})=>{
+test('Aurevia AI support escalation reaches admin and admin response appears with notification',async({page})=>{
 	const subject=`E2E support ${randomUUID().slice(0,8)}`;
 	const reply='Temporary Playwright admin response.';
 	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
 	await page.goto('/support');
-	await expect(page.getByRole('heading',{name:'BtradeCapital AI',exact:true})).toBeVisible();
+	await expect(page.getByRole('heading',{name:'Aurevia AI',exact:true})).toBeVisible();
 	const wallet=await page.request.get('/api/wallet').then(response=>response.json());
 	const novaResponse=await page.request.post('/api/support/assistant',{data:{question:'What is my wallet balance?',conversationId:randomUUID()}});
 	expect(novaResponse.status()).toBe(200);
@@ -3477,7 +3477,7 @@ test('administrator email sign-in persists through refresh and logout removes ad
 	await waitForStartup(page);
 	await page.getByLabel('Admin username').fill(fixture('ADMIN_EMAIL'));
 	await page.getByLabel('Admin password',{exact:true}).fill(fixture('ADMIN_PASSWORD'));
-	await page.getByRole('checkbox',{name:/Replace another active BtradeCapital session/}).check();
+	await page.getByRole('checkbox',{name:/Replace another active Aurevia session/}).check();
 	await page.getByRole('button',{name:'Enter control center'}).click();
 	await page.waitForURL(/\/admin$/);
 	await expect(page.getByRole('heading',{name:'CRM Dashboard'})).toBeVisible();
@@ -3498,19 +3498,19 @@ test('administrator email sign-in persists through refresh and logout removes ad
 	await expect(page).toHaveURL(/\/login/);
 });
 
-test('account navigation exposes learning, news, activity, conversion, and BtradeCapital AI',async({page})=>{
+test('account navigation exposes learning, news, activity, conversion, and Aurevia AI',async({page})=>{
 	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
 	await dismissInstallPrompt(page);
 	await selectAccountMode(page,'REAL');
 	await page.setViewportSize({width:390,height:844});
-	await expect(page.getByRole('button',{name:'Open BtradeCapital AI'})).toHaveCount(0);
+	await expect(page.getByRole('button',{name:'Open Aurevia AI'})).toHaveCount(0);
 	await page.getByRole('navigation',{name:'Primary account navigation'}).getByRole('button',{name:'More navigation'}).click();
 	const menu=page.getByRole('dialog',{name:'More'});
 	await expect(menu.getByRole('link',{name:'Investment education'})).toBeVisible();
 	await expect(menu.getByRole('link',{name:'News & updates'})).toBeVisible();
 	await expect(menu.getByRole('link',{name:'Account activity'})).toBeVisible();
 	await expect(menu.getByRole('link',{name:'Currency conversion'})).toBeVisible();
-	const aureviaAiLink=menu.getByRole('link',{name:'BtradeCapital AI'});
+	const aureviaAiLink=menu.getByRole('link',{name:'Aurevia AI'});
 	await expect(aureviaAiLink).toBeVisible();
 	await aureviaAiLink.click();
 	await expect(page).toHaveURL(/\/support#assistant$/);
@@ -3545,7 +3545,7 @@ test('admin ledger adjustments update isolated DEMO and REAL accounts with audit
 	const realCredit=await requestRealBalanceAdjustment(browser,page,{userId,accountMode:'REAL',currency:'USD',amount:'25.50',direction:'CREDIT',category:'ADMIN_ALLOCATION',reason:'Administrator-recorded allocation pending external settlement',idempotencyKey:realKey});
 	expect(realCredit.request.status).toBe('PENDING');
 	await page.goto('/admin/users');
-	await page.getByRole('textbox',{name:'Search users by BtradeCapital ID, internal ID, name, or email'}).fill(fixture('INVESTOR_EMAIL'));
+	await page.getByRole('textbox',{name:'Search users by Aurevia ID, internal ID, name, or email'}).fill(fixture('INVESTOR_EMAIL'));
 	const investorAccount=page.locator('article').filter({hasText:fixture('INVESTOR_EMAIL')}).first();
 	await expect(investorAccount).toBeVisible();
 	await investorAccount.getByText('Account controls, verification, and ledger').click();
@@ -3662,7 +3662,7 @@ test('administrator user and KYC actions persist and report protected actions',a
 	await page.route(/\/api\/profile\/avatar\?userId=/,route=>{
 		const requestedId=new URL(route.request().url()).searchParams.get('userId');
 		if(requestedId!==user.id)return route.continue();
-		return route.fulfill({json:{url:'/btradecapital-logo.png'}});
+		return route.fulfill({json:{url:'/aurevia-logo.png'}});
 	});
 	await page.goto('/admin/users');
 	await expect(page.getByRole('heading',{name:'User accounts'})).toBeVisible();
@@ -3792,7 +3792,7 @@ test('administrator user and KYC actions persist and report protected actions',a
 	await expect.poll(async()=>db.user.findUniqueOrThrow({where:{id:user.id},select:{status:true}}).then(account=>account.status)).toBe('ACTIVE');
 });
 
-test('BtradeCapital AI activity is redacted and visible only to administrators',async({page})=>{
+test('Aurevia AI activity is redacted and visible only to administrators',async({page})=>{
 	await loginAs(page,fixture('USER_EMAIL'),fixture('USER_PASSWORD'));
 	await selectAccountMode(page,'DEMO');
 	const userId=await page.request.get('/api/auth/session').then(async response=>(await response.json()).user.id as string);
@@ -3808,7 +3808,7 @@ test('BtradeCapital AI activity is redacted and visible only to administrators',
 	const symbol=fixture('INSTRUMENT_A');
 	const beforeOrders=await page.request.get('/api/orders').then(response=>response.json() as Promise<Array<{id:string}>>);
 	await page.goto('/support');
-	await page.getByLabel('Ask BtradeCapital AI').fill(`prepare demo order: buy 2 ${symbol}`);
+	await page.getByLabel('Ask Aurevia AI').fill(`prepare demo order: buy 2 ${symbol}`);
 	await page.getByRole('button',{name:'Send question'}).click();
 	const confirmOrder=page.getByRole('button',{name:'Confirm Demo order'});
 	await expect(confirmOrder).toBeVisible();
@@ -4314,7 +4314,7 @@ test('REAL internal deposit request remains uncredited until administrator appro
 		await page.goto('/wallet?action=DEPOSIT');
 		await expect(page.getByRole('button',{name:'Submit internal deposit request'})).toBeVisible();
 		await expect(page.getByRole('heading',{name:'Funding request'})).toBeVisible();
-		await expect(page.getByText('Internal BtradeCapital ledger requests only. Administrator review does not initiate a bank, payment-provider, or blockchain transaction.',{exact:true})).toBeVisible();
+		await expect(page.getByText('Internal Aurevia ledger requests only. Administrator review does not initiate a bank, payment-provider, or blockchain transaction.',{exact:true})).toBeVisible();
 		await expect(page.getByText('Submitting a request does not make a payment or change your balance. The request remains pending until the administrator independently verifies and approves it.',{exact:true})).toBeVisible();
 		await expect(page.getByLabel('Bitcoin address')).toHaveCount(0);
 		await expect(page.getByRole('img',{name:/Bitcoin address/})).toHaveCount(0);
@@ -4356,7 +4356,7 @@ test('REAL internal transaction detail preserves pending review status',async({p
 	const response=await page.goto(`/wallet/transactions/${fixture('REAL_DETAIL_ID')}`);
 	expect(response?.status()).toBe(200);
 	await expect(page.getByRole('heading',{name:'Deposit request',exact:true})).toBeVisible();
-	await expect(page.getByText(/BtradeCapital does not automatically verify blockchain settlement/i)).toBeVisible();
+	await expect(page.getByText(/Aurevia does not automatically verify blockchain settlement/i)).toBeVisible();
 	await expect(page.getByText(/This request awaits administrator review/i)).toBeVisible();
 	await expect(page.getByText(/User-submitted information for administrator review; not independently verified/i)).toBeVisible();
 });
@@ -4376,7 +4376,7 @@ test('external payment configuration is removed and REAL wallet requests remain 
 		await expect(page.getByRole('textbox',{name:'Note (optional)',exact:true})).toBeVisible();
 		await expect(page.getByLabel('Payment screenshot evidence')).toHaveCount(1);
 		await expect(page.getByLabel('Bitcoin transaction reference')).toHaveCount(0);
-		await expect(page.getByText(/internal BtradeCapital ledger requests only/i)).toBeVisible();
+		await expect(page.getByText(/internal Aurevia ledger requests only/i)).toBeVisible();
 	}finally{await adminContext.close();}
 });
 
@@ -4526,7 +4526,7 @@ test('KYC access is owner-scoped and unavailable signed Storage access fails clo
 			file:{name:'approved-e2e.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\\nApproved account upload must be blocked\\n%%EOF\\n')},
 		}});
 		expect(approvedUpload.status()).toBe(410);
-		expect((await approvedUpload.json()).error).toMatch(/BtradeCapital Verify application/i);
+		expect((await approvedUpload.json()).error).toMatch(/Aurevia Verify application/i);
 		expect((await investorPage.request.get('/api/kyc/documents').then(response=>response.json()))).toHaveLength(documents.length);
 	}finally{await investorContext.close();}
 	const pendingUserRecord=await db.user.findUniqueOrThrow({where:{email:pendingUser.email},select:{id:true}});
@@ -4840,7 +4840,7 @@ test('browser notification settings explain denied permission without prompting 
 	await expect(page.locator('body')).toHaveCSS('background-color','rgb(7, 17, 13)');
 	await expect(page.getByRole('heading',{name:'Browser notifications'})).toBeVisible();
 	await expect(page.getByText('Permission: Blocked')).toBeVisible();
-	await expect(page.getByText(/BtradeCapital cannot prompt again/)).toBeVisible();
+	await expect(page.getByText(/Aurevia cannot prompt again/)).toBeVisible();
 	await expect(page.getByRole('button',{name:'Enable notifications'})).toBeDisabled();
 	await expectNoHorizontalOverflow(page);
 });
@@ -4853,8 +4853,8 @@ test('iOS browser tabs keep custom install notices hidden',async({page})=>{
 	await loginAs(page,settingsUser.email,settingsUser.password);
 	await page.goto('/settings#preferences');
 	await waitForStartup(page);
-	await expect(page.getByText(/Web Push is available only after BtradeCapital is added to the Home Screen/)).toBeVisible();
-	await expect(page.getByRole('dialog',{name:'Install BtradeCapital App'})).toHaveCount(0);
+	await expect(page.getByText(/Web Push is available only after Aurevia is added to the Home Screen/)).toBeVisible();
+	await expect(page.getByRole('dialog',{name:'Install Aurevia App'})).toHaveCount(0);
 	await expect(page.locator('.pwa-install-banner')).toHaveCount(0);
 	await expect(page.getByRole('button',{name:'Enable notifications'})).toBeDisabled();
 });
@@ -4869,7 +4869,7 @@ test('installed iOS Home Screen apps are distinguished from browser tabs',async(
 	await page.goto('/settings#preferences');
 	await waitForStartup(page);
 	await expect(page.getByText('Installed app')).toBeVisible();
-	await expect(page.getByText(/Web Push is available only after BtradeCapital is added to the Home Screen/)).toHaveCount(0);
+	await expect(page.getByText(/Web Push is available only after Aurevia is added to the Home Screen/)).toHaveCount(0);
 });
 
 test('browser notification settings report service worker registration failures',async({page})=>{

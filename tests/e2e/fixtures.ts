@@ -61,7 +61,7 @@ export async function waitForStartup(page:Page){
 }
 
 export async function dismissInstallPrompt(page:Page){
-	const prompt=page.getByRole('dialog',{name:'Install BtradeCapital App'});
+	const prompt=page.getByRole('dialog',{name:'Install Aurevia App'});
 	await expect(prompt).toHaveCount(0);
 }
 
@@ -139,7 +139,7 @@ export async function loginAs(page:Page,email:string,password:string,options:{ac
 		if(options.secondFactorCode!==undefined){
 			await page.locator('input[name="secondFactorCode"]').fill(options.secondFactorCode);
 		}
-		const replaceSession=page.getByRole('checkbox',{name:administrator?/Replace another active BtradeCapital session/:/Replace the active BtradeCapital session/});
+		const replaceSession=page.getByRole('checkbox',{name:administrator?/Replace another active Aurevia session/:/Replace the active Aurevia session/});
 		if(await replaceSession.count()){
 			await replaceSession.focus();
 			await page.keyboard.press('Space');

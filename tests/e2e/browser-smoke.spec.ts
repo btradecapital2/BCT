@@ -1,6 +1,6 @@
 import {test,expect} from './fixtures';
 
-test('BtradeCapital loads in Chromium and reports a healthy isolated application',async({page})=>{
+test('Aurevia loads in Chromium and reports a healthy isolated application',async({page})=>{
 	const homepage=await page.goto('/');
 	expect(homepage?.status()).toBe(200);
 	await expect(page.locator('.home-hero h1').first()).toBeVisible();
@@ -9,7 +9,7 @@ test('BtradeCapital loads in Chromium and reports a healthy isolated application
 	expect(health.status()).toBe(200);
 	await expect(health.json()).resolves.toMatchObject({
 		ok:true,
-		service:'btradecapital',
+		service:'aurevia-exchange',
 		database:'ok',
 	});
 });

@@ -1,4 +1,4 @@
-import {AccountMode,NotificationType,Prisma,TierUpgradeStatus} from '@prisma/client';
+import {NotificationType,Prisma,TierUpgradeStatus} from '@prisma/client';
 import {Country} from 'country-state-city';
 import {NextResponse} from 'next/server';
 import {requireUser} from '@/lib/auth';
@@ -51,7 +51,6 @@ export async function GET(){
 		const user=await requireUser();
 		const activeUser=await db.user.findUnique({where:{id:user.id},select:{status:true,accountMode:true}});
 		if(!activeUser||activeUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
-		if(activeUser.accountMode!==AccountMode.REAL)return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
 		const verifications=await db.kycVerification.findMany({
 			where:{userId:user.id},
 			orderBy:{createdAt:'desc'},
@@ -142,7 +141,6 @@ export async function POST(request:Request){
 
 		const current=await db.user.findUnique({where:{id:user.id},select:{id:true,name:true,country:true,phone:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,kycDocuments:{select:{id:true}},kyc:{select:{submittedAt:true}}}});
 		if(!current||current.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
-		if(current.accountMode!==AccountMode.REAL)return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
 		if(current.approvedTier>=3)return NextResponse.json({error:'Your account has already reached Tier 3.'},{status:409});
 		if(!getTierProfileRequirements(current).profileComplete)return NextResponse.json({error:'Complete your name and country in Profile before submitting identity verification.'},{status:409});
 		if(current.kycDocuments.length+inputFiles.length>30)return NextResponse.json({error:'The account document limit has been reached.'},{status:409});

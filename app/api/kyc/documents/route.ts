@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {AccountMode,NotificationType} from '@prisma/client';
+import {NotificationType} from '@prisma/client';
 import {requireUser} from '@/lib/auth';
 import {db} from '@/lib/db';
 import {createNotification} from '@/lib/notifications';
@@ -17,7 +17,6 @@ export async function GET(){
     const user=await requireUser();
     const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
     if(!activeUser||activeUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
-    if(activeUser.accountMode!==AccountMode.REAL)return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
     const documents=await db.kycDocument.findMany({where:{userId:user.id},select:{id:true,kind:true,filename:true,mimeType:true,size:true,status:true,uploadedAt:true,reviewedAt:true,reviewNote:true},orderBy:{uploadedAt:'desc'}});
     return NextResponse.json(documents,{headers:{'Cache-Control':'private, no-store'}});
   }catch(error){
@@ -34,7 +33,6 @@ export async function POST(request:Request){
   ownerId=user.id;
   const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
   if(!activeUser||activeUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
-  if(activeUser.accountMode!==AccountMode.REAL)return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
   rateLimit(`kyc-document-upload:${user.id}`,5,60*60_000);
   if(await db.kycDocument.count({where:{userId:user.id}})>=10)throw new Error('DOCUMENT_LIMIT_REACHED');
   const contentLength=Number(request.headers.get('content-length')||0);
@@ -54,7 +52,6 @@ export async function POST(request:Request){
   const document=await db.$transaction(async tx=>{
     const current=await tx.user.findUniqueOrThrow({where:{id:user.id},select:{kycStatus:true,approvedTier:true,accountMode:true,status:true,kyc:{select:{address:true}}}});
     if(current.status!=='ACTIVE')throw new Error('ACCOUNT_UNAVAILABLE');
-    if(current.accountMode!==AccountMode.REAL)throw new Error('REAL_MODE_REQUIRED');
     if(kind==='PROOF_OF_ADDRESS'){
       if(current.approvedTier<2||current.kycStatus!=='APPROVED'||!current.kyc?.address?.trim())throw new Error('TIER_3_PREREQUISITES_REQUIRED');
     }

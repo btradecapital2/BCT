@@ -1,4 +1,3 @@
-import {AccountMode} from '@prisma/client';
 import {NextResponse} from 'next/server';
 import {z,ZodError} from 'zod';
 import {requireUser} from '@/lib/auth';
@@ -14,9 +13,8 @@ const draftSchema=z.object({
 });
 
 async function assertEligibleKycUser(userId:string){
-	const user=await db.user.findUnique({where:{id:userId},select:{status:true,accountMode:true}});
+	const user=await db.user.findUnique({where:{id:userId},select:{status:true}});
 	if(!user||user.status!=='ACTIVE')throw new Error('KYC_ACCOUNT_UNAVAILABLE');
-	if(user.accountMode!==AccountMode.REAL)throw new Error('KYC_REAL_MODE_REQUIRED');
 }
 
 export async function GET(){

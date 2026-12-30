@@ -12,7 +12,7 @@ type KycDocument={id:string;kind:string;filename:string;status:string;uploadedAt
 type PageState={kycStatus:string;address:string;currentTier:number;documents:KycDocument[]};
 
 export default function Kyc(){
-	const {data:session,status:sessionStatus}=useSession();
+	const {status:sessionStatus}=useSession();
 	const [page,setPage]=useState<PageState>({kycStatus:'PENDING',address:'',currentTier:1,documents:[]});
 	const [loading,setLoading]=useState(true);
 	const [uploadingProof,setUploadingProof]=useState(false);
@@ -23,7 +23,6 @@ export default function Kyc(){
 	const load=useCallback(async()=>{
 		if(sessionStatus==='loading')return;
 		if(sessionStatus!=='authenticated'){setLoading(false);return}
-		if(session?.user?.accountMode!=='REAL'){setLoading(false);setError('');return}
 		setLoading(true);
 		try{
 			const [kycResponse,profileResponse,tierResponse,documentsResponse]=await Promise.all([
@@ -43,7 +42,7 @@ export default function Kyc(){
 			setError('');
 		}catch(exception){setError(exception instanceof Error?exception.message:'Unable to load verification status.')}
 		finally{setLoading(false)}
-	},[session?.user?.accountMode,sessionStatus]);
+	},[sessionStatus]);
 
 	useEffect(()=>{void load()},[load]);
 	const refreshTier=useCallback(()=>void load(),[load]);
@@ -67,14 +66,13 @@ export default function Kyc(){
 
 	const isVerified=page.kycStatus==='APPROVED';
 	const statusLabel=page.kycStatus.replaceAll('_',' ');
-	const isRealAccount=session?.user?.accountMode==='REAL';
 	const proofDocuments=page.documents.filter(document=>document.kind==='PROOF_OF_ADDRESS');
 	const proofAlreadySubmitted=proofDocuments.some(document=>!['REJECTED','RESUBMISSION_REQUIRED'].includes(document.status));
 	const canUploadProof=page.currentTier>=2&&page.kycStatus==='APPROVED'&&Boolean(page.address.trim())&&!proofAlreadySubmitted;
 
 	return <><Nav/><main className="account-page">
 	<header className="account-heading"><div><span className="account-kicker">Account verification</span><h1>Identity verification</h1></div>{isVerified?<span className="verified-badge"><ShieldCheck size={14} aria-hidden="true"/> Verified</span>:<span className="status-pill">{loading?'Loading status':statusLabel}</span>}</header>
-		{sessionStatus==='authenticated'&&!isRealAccount?<section className="account-panel card p-5" role="status"><h2 className="font-semibold">Real mode required</h2></section>:<>
+		{sessionStatus==='authenticated'?<>
 			{error&&<div className="account-callout mb-4" role="alert"><span>{error}</span><button type="button" className="text-link" disabled={loading||uploadingProof} onClick={()=>void load()}>Retry</button></div>}
 			{message&&<p className="mb-4 text-sm text-profit" role="status">{message}</p>}
 			<KycVerificationCenter currentTier={page.currentTier} onUpdated={refreshTier}/>
@@ -84,6 +82,6 @@ export default function Kyc(){
 				{proofDocuments.map(document=><div className="mt-3 rounded-lg border border-white/10 p-3 text-sm" key={document.id}><p>{document.filename} · {document.status.replaceAll('_',' ')}</p>{document.reviewNote&&<p className="mt-1 muted">{document.reviewNote}</p>}</div>)}
 				{canUploadProof&&<div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto]"><label className="account-label">Proof-of-address file<input className="input" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" disabled={uploadingProof} onChange={event=>{const input=event.currentTarget;const file=input.files?.[0]||null;input.value='';if(!file)return;const validationError=getKycProofFileValidationError(file);if(validationError){setError(validationError);return}setProofFile(file);setError('')}}/>{proofFile&&<span className="text-xs muted" role="status">{proofFile.name} · {(proofFile.size/1024).toFixed(0)} KB</span>}</label><button className="btn bg-gold text-black self-end" type="button" disabled={!proofFile||uploadingProof} onClick={()=>void uploadProofOfAddress()}>{uploadingProof?'Uploading…':'Upload proof of address'}</button></div>}
 			</section>}
-		</>}
+		</>:null}
 	</main></>;
 }

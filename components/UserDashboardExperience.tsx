@@ -194,7 +194,7 @@ function ActivityList({items}:{items:Overview['recentActivity']}){
 }
 
 export default function UserDashboardExperience(){
-	const {data:session}=useSession();
+	const {data:session,status:sessionStatus}=useSession();
 	const {formatUsd:formatDisplayUsd}=useDisplayCurrency();
 	const accountTier=useAccountTier(session?.user?.role==='USER');
 	const sessionUserId=session?.user?.id;
@@ -218,6 +218,7 @@ export default function UserDashboardExperience(){
 	const [overviewFresh,setOverviewFresh]=useState(false);
 
 	const load=useCallback(async(showLoading=false)=>{
+		if(sessionStatus==='loading')return;
 		if(overviewController.current)return;
 		const controller=new AbortController();
 		overviewController.current=controller;
@@ -242,9 +243,16 @@ export default function UserDashboardExperience(){
 				setRefreshing(false);
 			}
 		}
-	},[sessionUserId]);
+	},[sessionStatus,sessionUserId]);
 
 	useEffect(()=>{
+		if(sessionStatus==='loading')return;
+		if(sessionStatus==='unauthenticated'){
+			setOverview(null);
+			setLoading(false);
+			setError('Your session has expired. Sign in again to load your dashboard.');
+			return;
+		}
 		const cached=readDashboardSnapshot(sessionUserId,accountMode);
 		if(cached){
 			setOverview(cached);
@@ -258,7 +266,7 @@ export default function UserDashboardExperience(){
 			overviewController.current?.abort();
 			overviewController.current=null;
 		};
-	},[accountMode,sessionUserId,load]);
+	},[accountMode,sessionStatus,sessionUserId,load]);
 	useEffect(()=>{
 		const timer=window.setInterval(()=>void load(false),60_000);
 		return()=>window.clearInterval(timer);

@@ -11,6 +11,7 @@ import ProfileAvatar from '@/components/ProfileAvatar';
 import ThemeToggle from '@/components/ThemeToggle';
 import GlobalMarketTicker from '@/components/GlobalMarketTicker';
 import {removeCurrentBrowserPushSubscription} from '@/lib/push-browser';
+import {useSmartNavigationPrefetch} from '@/lib/smart-navigation';
 
 const groups=[
 	{title:'Dashboards',links:[
@@ -69,6 +70,7 @@ export default function AdminNav(){
 	const pathname=usePathname();
 	const searchParams=useSearchParams();
 	const router=useRouter();
+	useSmartNavigationPrefetch(router);
 	const [open,setOpen]=useState(false);
 	const [loggingOut,setLoggingOut]=useState(false);
 	const [search,setSearch]=useState('');

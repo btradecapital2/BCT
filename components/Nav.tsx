@@ -17,6 +17,7 @@ import {useLocale} from '@/lib/i18n-context';
 import {AVAILABLE_MARKET_ASSETS} from '@/lib/live-market';
 import {removeCurrentBrowserPushSubscription} from '@/lib/push-browser';
 import {getAccountModeDisplayName} from '@/lib/account-mode-display';
+import {useSmartNavigationPrefetch} from '@/lib/smart-navigation';
 
 const moreMenuGroups=[
  {title:'Overview',links:[
@@ -69,6 +70,7 @@ const customerAccountMode=(mode:'DEMO'|'REAL')=>getAccountModeDisplayName(mode);
 
 export default function Nav(){
  const {data,status,update}=useSession(); const pathname=usePathname(); const router=useRouter(); const {translate}=useLocale(); const [open,setOpen]=useState(false); const [modeError,setModeError]=useState(''); const [modeBusy,setModeBusy]=useState(false); const [loggingOut,setLoggingOut]=useState(false); const [taxServicesAvailable,setTaxServicesAvailable]=useState(false); const [marketSearch,setMarketSearch]=useState(''); const [marketSearchOpen,setMarketSearchOpen]=useState(false); const [currentHash,setCurrentHash]=useState(''); const userNavRef=useRef<HTMLElement>(null); const userMenuButtonRef=useRef<HTMLButtonElement>(null); const userBottomMenuButtonRef=useRef<HTMLButtonElement>(null);
+ useSmartNavigationPrefetch(router);
  const tierLabel=useAccountTier(status==='authenticated'&&data?.user?.role==='USER');
  const close=()=>setOpen(false);
  const active=(href:string)=>{
@@ -146,12 +148,24 @@ export default function Nav(){
     return;
    }
    try{
-    await update();
+    const refreshedSession=await update();
+    if(refreshedSession?.user?.accountMode!==accountMode){
+     setModeError('The account mode changed, but the active session did not switch. Refresh the page and try again.');
+     return;
+    }
    }catch{
     setModeError('The account mode changed, but your session could not refresh. Try switching again.');
     return;
    }
    close();
+    router.refresh();
+    const currentUrl=`${pathname}${typeof window==='undefined'?'':window.location.search}`;
+    const demoOnlyDestination=accountMode==='DEMO'&&Array.from(realOnlyNavigationPaths).some(href=>{
+     if(href.includes('?'))return currentUrl===href;
+     return pathname===href;
+    });
+    const realOnlyDestination=accountMode==='REAL'&&Array.from(realTradingNavigationPaths).some(href=>pathname===href);
+    if(demoOnlyDestination||realOnlyDestination)router.replace('/dashboard');
   }finally{setModeBusy(false)}
  }
  async function logout(){
@@ -297,7 +311,7 @@ export default function Nav(){
   {!homeRoute&&<GlobalMarketTicker/>}
   </header>
   {!homeRoute&&<nav aria-label="Primary account navigation" className="user-bottom-navigation">
-   <Link href="/dashboard" prefetch={pathname==='/login'?false:undefined} aria-label="Dashboard" aria-current={pathname==='/dashboard'?'page':undefined} className={pathname==='/dashboard'?'is-active':''}><House size={20} strokeWidth={1.8}/><span>Dashboard</span></Link>
+   <Link href="/dashboard" aria-label="Dashboard" aria-current={pathname==='/dashboard'?'page':undefined} className={pathname==='/dashboard'?'is-active':''}><House size={20} strokeWidth={1.8}/><span>Dashboard</span></Link>
    <Link href="/markets" aria-current={active('/markets')?'page':undefined} className={active('/markets')?'is-active':''}><LineChart size={20} strokeWidth={1.8}/><span>Markets</span></Link>
    {data.user.accountMode==='DEMO'&&<Link href="/trade" aria-label="Trade markets" aria-current={active('/trade')?'page':undefined} className={`user-bottom-trade ${active('/trade')?'is-active':''}`}><ArrowLeftRight size={22} strokeWidth={2}/><span>Trade</span></Link>}
    <Link href="/portfolio" aria-current={active('/portfolio')?'page':undefined} className={active('/portfolio')?'is-active':''}><ChartNoAxesCombined size={20} strokeWidth={1.8}/><span>Portfolio</span></Link>
@@ -318,7 +332,7 @@ export default function Nav(){
    <Link href="/" className="brand" onClick={close}><Image className="brand-logo-image" src="/btradecapital-logo.png" alt="BtradeCapital" width={38} height={38}/><span className="brand-copy"><strong>BtradeCapital</strong><small>DEMO TRADING</small></span></Link>
    {status==='unauthenticated'&&<nav className="public-primary-nav" aria-label="Website navigation">
     <Link href="/#platform" aria-current={homeRoute&&currentHash==='#platform'?'location':undefined}>Platform</Link>
-    <Link href="/markets" prefetch={false} aria-current={pathname==='/markets'?'page':undefined}>Markets</Link>
+    <Link href="/markets" aria-current={pathname==='/markets'?'page':undefined}>Markets</Link>
     <Link href="/#how-it-works" aria-current={homeRoute&&currentHash==='#how-it-works'?'location':undefined}>How it works</Link>
     <Link href="/#education" aria-current={homeRoute&&currentHash==='#education'?'location':undefined}>Education</Link>
     <Link href="/support" aria-current={pathname.startsWith('/support')?'page':undefined}>{translate('support')}</Link>

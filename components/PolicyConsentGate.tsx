@@ -95,7 +95,7 @@ export default function PolicyConsentGate({children,initialUserId}:{children:Rea
 				setState('error');
 			});
 		return()=>controller.abort();
-	},[eligible,userId,pathname,retryKey]);
+	},[eligible,userId,retryKey]);
 
 	useEffect(()=>{
 		const dialog=dialogRef.current;

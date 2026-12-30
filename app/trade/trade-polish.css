@@ -80,6 +80,9 @@
 .trade-workspace .trade-market-select button[aria-pressed=true]{border-color:rgba(197,164,107,.54);background:rgba(197,164,107,.12);color:#e8d39f}
 .trade-chart-panel,.trade-orderbook{border-color:rgba(195,207,191,.1);border-radius:8px;background:rgba(4,12,7,.38)}
 .trade-chart-panel{padding:17px}
+.trade-live-chart{
+	min-height:540px;
+}
 .trade-orderbook{padding:15px}
 .trade-chart-panel .live-chart-wrap{margin-top:12px}
 .trade-workspace .trade-market-select button:focus-visible,
@@ -221,6 +224,7 @@
 	.trade-clear-failed{margin-left:auto}
 	.trade-workspace .trade-chart-panel{padding:14px}
 	.trade-chart-loading{min-height:230px}
+	.trade-live-chart{min-height:500px}
 }
 
 @media(prefers-reduced-motion:reduce){

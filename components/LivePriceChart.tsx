@@ -43,6 +43,7 @@ export default function LivePriceChart({candles,quote,timeframe,interval,loading
 	const restoredViewKey=useRef('');
 	const viewSaveTimer=useRef<number|undefined>(undefined);
 	const pricePrecisionRef=useRef(2);
+	const chartSizeRef=useRef({width:0,height:0});
 	const [workspaceKey,setWorkspaceKey]=useState('');
 	const [workspaceReady,setWorkspaceReady]=useState(false);
 	const [showAverages,setShowAverages]=useState(false);
@@ -266,6 +267,9 @@ export default function LivePriceChart({candles,quote,timeframe,interval,loading
 			const width=entries[0]?.contentRect.width;
 			const height=entries[0]?.contentRect.height;
 			if(width&&height){
+				const previous=chartSizeRef.current;
+				if(Math.abs(previous.width-width)<.5&&Math.abs(previous.height-height)<.5)return;
+				chartSizeRef.current={width,height};
 				chart.applyOptions({width,height,layout:{fontSize:width<420?10:12},rightPriceScale:{minimumWidth:width<420?70:76}});
 				if(!hasFit.current&&candlesRef.current.length){
 					const range=initialChartLogicalRange(candlesRef.current.length,width);
@@ -332,7 +336,7 @@ export default function LivePriceChart({candles,quote,timeframe,interval,loading
 		}else if(autoFollowRef.current){
 			chartRef.current.timeScale().scrollToRealTime();
 		}
-	},[displayCandles,timeframe,loading,error,showVolume]);
+	},[displayCandles,timeframe,showVolume]);
 
 	useEffect(()=>{
 		if(!workspaceReady||!workspaceKey||!displayCandles.length||!chartRef.current)return;

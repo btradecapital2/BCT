@@ -1,5 +1,5 @@
 type PartialDataState={partial:boolean};
-const optionalDashboardDataBudgetMs=1_500;
+const optionalDashboardDataBudgetMs=8_000;
 
 export function dashboardErrorDetails(error:unknown){
 	const value=error&&typeof error==='object'?error as {code?:unknown;name?:unknown}:{};

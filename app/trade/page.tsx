@@ -384,7 +384,7 @@ export default function Trade() {
     const loadHistory=async()=>{
       if(historyLoadInFlight)return;
       historyLoadInFlight=true;
-      setChartLoading(true);
+      if(!providerHistoryLoaded.current)setChartLoading(true);
       setChartError("");
       const interval=TIMEFRAMES.find(item=>item.id===chartTimeframe)?.interval||"1m";
       try{
@@ -472,7 +472,7 @@ export default function Trade() {
     const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void loadQuote()},15_000);
     return()=>{active=false;controller.abort();window.clearInterval(timer)};
   },[accountMode,chartAssetId]);
-  const executionQuote=cur?.liveQuote||cur?.demoQuote;
+  const executionQuote=cur?.demoQuote||cur?.liveQuote;
   const expectedExecutionPrice=side==="BUY"?executionQuote?.ask:executionQuote?.bid;
   const estimatedPrice=expectedExecutionPrice??executionQuote?.price;
   const selectedBaseCurrency=(cur?.baseAsset||cur?.symbol.split('/')[0]||'').toUpperCase();

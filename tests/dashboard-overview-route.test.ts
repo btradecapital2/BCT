@@ -206,7 +206,7 @@ describe('user dashboard overview access and mode separation',()=>{
 
 		try{
 			const responsePromise=GET();
-			await vi.advanceTimersByTimeAsync(1_500);
+			await vi.advanceTimersByTimeAsync(8_000);
 			const response=await responsePromise;
 			const result=await response.json();
 

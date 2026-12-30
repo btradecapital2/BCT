@@ -53,7 +53,7 @@ function assertDemoOrderQuoteMatchesInput(input:PlaceOrderInput,quote:ValidatedE
  }
 }
 
-/** Resolve the fresh external market quote used by BtradeCapital's internal simulated execution. */
+/** Resolve market data for DEMO pricing. Execution itself remains entirely internal. */
 export async function resolveExecutionQuote(symbol:string,side?:OrderSide,isolatedFixturePrice?:number,observedAt?:string):Promise<ValidatedExecutionQuote>{
  if(isIsolatedTwelveDataMockEnvironment()&&Number.isFinite(isolatedFixturePrice)&&Number(isolatedFixturePrice)>0){
   const quote={price:Number(isolatedFixturePrice),bid:Number(isolatedFixturePrice),ask:Number(isolatedFixturePrice),updatedAt:observedAt&&Number.isFinite(Date.parse(observedAt))?observedAt:new Date().toISOString(),source:'Twelve Data'};
@@ -79,7 +79,8 @@ export async function resolveExecutionQuote(symbol:string,side?:OrderSide,isolat
 }
 
 export async function resolveDemoExecutionQuote(symbol:string,side?:OrderSide,isolatedFixturePrice?:number,observedAt?:string):Promise<ValidatedExecutionQuote>{
- return resolveExecutionQuote(symbol,side,isolatedFixturePrice,observedAt);
+ const quote=await resolveExecutionQuote(symbol,side,isolatedFixturePrice,observedAt);
+ return {...quote,source:'BtradeCapital Internal'};
 }
 
 function executable(type:OrderType,side:OrderSide,market:number,price?:number,stopPrice?:number){

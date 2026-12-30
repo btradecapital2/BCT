@@ -14,6 +14,19 @@
 	font-variant-numeric:tabular-nums;
 }
 
+.live-chart-wrap .live-chart-market-summary{
+	min-height:88px;
+}
+
+.live-chart-wrap .live-chart-toolbar{
+	min-height:60px;
+}
+
+.live-chart-wrap .live-chart-readout{
+	height:62px;
+	min-height:62px;
+}
+
 .live-chart-wrap .live-chart-canvas{
 	width:100%;
 	height:clamp(320px,46vh,470px);

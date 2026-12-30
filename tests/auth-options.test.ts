@@ -86,14 +86,14 @@ describe('auth session expiration',()=>{
   });
 
   it('uses a short idle timeout by default and a bounded remembered session',()=>{
-    expect(getAuthSessionMaxAge(false)).toBe(365*24*60*60);
-    expect(getAuthSessionMaxAge(true)).toBe(365*24*60*60);
+    expect(getAuthSessionMaxAge(false)).toBe(30*60);
+    expect(getAuthSessionMaxAge(true)).toBe(30*24*60*60);
     expect(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS).toBe(365*24*60*60);
     expect(AUTH_SESSION_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
-    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(365*24*60*60);
-    expect(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
-    expect(authOptions.session?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
-    expect(authOptions.jwt?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
+    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(30*60);
+    expect(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).toBe(30*24*60*60);
+    expect(authOptions.session?.maxAge).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
+    expect(authOptions.jwt?.maxAge).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
   });
 
   it.each([

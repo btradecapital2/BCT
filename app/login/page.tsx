@@ -96,7 +96,7 @@ export default function Login(){
 	async function submit(event:FormEvent<HTMLFormElement>){
 		event.preventDefault();if(status==='loading'||submissionInProgress.current)return;submissionInProgress.current=true;setBusy(true);setError('');setLoginSuccess(false);
 		try{
-			const result=await signIn('credentials',{username:identifier,email:identifier,password,redirect:false});
+			const result=await signIn('credentials',{username:identifier,email:identifier,password,rememberDevice:'true',redirect:false});
 			if(result?.ok){
 				try{
 					if(rememberEmail)await setEncryptedLocalValue(rememberedEmailKey,identifier.trim());

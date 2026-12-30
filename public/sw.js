@@ -1,9 +1,9 @@
 'use strict';
 
-const CACHE_NAME='btc-static-v1';
+const CACHE_NAME='btc-static-v2';
 const CACHE_PREFIX='btc-static-';
 const LEGACY_CACHE_PREFIX='aurevia-static-';
-const APP_SHELL=['/offline.html','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png'];
+const APP_SHELL=['/offline.html','/manifest.webmanifest','/btradecapital-logo.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png'];
 const PUBLIC_PAGES=new Set(['/about','/education']);
 const fallback={title:'BtradeCapital',body:'There is a new update to your account.',url:'/dashboard'};
 

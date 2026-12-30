@@ -1,8 +1,47 @@
 'use client';
 
-import {useEffect} from 'react';
+import {useEffect,useState} from 'react';
+import Image from 'next/image';
+
+type BeforeInstallPromptEvent=Event&{
+	prompt:()=>Promise<void>;
+	userChoice:Promise<{outcome:'accepted'|'dismissed';platform:string}>;
+};
+
+const installDismissedKey='btradecapital-pwa-install-dismissed';
+
+function isiOSDevice(){
+	const userAgent=navigator.userAgent||navigator.vendor;
+	return /iPad|iPhone|iPod/.test(userAgent)||(/Macintosh/.test(userAgent)&&navigator.maxTouchPoints>1);
+}
 
 export default function PwaInstallPrompt(){
+	const [installPrompt,setInstallPrompt]=useState<BeforeInstallPromptEvent|null>(null);
+	const [showIosInstall,setShowIosInstall]=useState(false);
+	const [installed,setInstalled]=useState(false);
+	const [dismissed,setDismissed]=useState(false);
+	useEffect(()=>{
+		if(typeof window==='undefined')return;
+		const standalone=window.matchMedia('(display-mode: standalone)').matches
+			||('standalone' in navigator&&Boolean(navigator.standalone));
+		setInstalled(standalone);
+		try{setDismissed(Date.now()-Number(localStorage.getItem(installDismissedKey)||0)<7*24*60*60*1000)}catch{}
+		if(standalone)return;
+		const beforeInstallPrompt=(event:Event)=>{
+			event.preventDefault();
+			setInstallPrompt(event as BeforeInstallPromptEvent);
+		};
+		const appInstalled=()=>setInstalled(true);
+		window.addEventListener('beforeinstallprompt',beforeInstallPrompt);
+		window.addEventListener('appinstalled',appInstalled);
+		if(isiOSDevice()&&/Safari/.test(navigator.userAgent)&&!(/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent))){
+			setShowIosInstall(true);
+		}
+		return()=>{
+			window.removeEventListener('beforeinstallprompt',beforeInstallPrompt);
+			window.removeEventListener('appinstalled',appInstalled);
+		};
+	},[]);
 	useEffect(()=>{
 		if(typeof window==='undefined')return;
 		let cancelled=false;
@@ -57,5 +96,22 @@ export default function PwaInstallPrompt(){
 		};
 	},[]);
 
-	return null;
+	const dismiss=()=>{
+		setDismissed(true);
+		try{localStorage.setItem(installDismissedKey,String(Date.now()))}catch{}
+	};
+	const install=async()=>{
+		if(!installPrompt)return;
+		await installPrompt.prompt();
+		const choice=await installPrompt.userChoice;
+		if(choice.outcome==='accepted')setInstalled(true);
+		setInstallPrompt(null);
+	};
+	if(installed||dismissed||(!installPrompt&&!showIosInstall))return null;
+	return <aside className="pwa-install-prompt" role="dialog" aria-labelledby="pwa-install-title">
+		<button type="button" className="pwa-install-close" onClick={dismiss} aria-label="Dismiss install prompt">×</button>
+		<span className="pwa-install-icon" aria-hidden="true"><Image src="/icons/icon-192.png" alt="" width={44} height={44} unoptimized/></span>
+		<div><strong id="pwa-install-title">Install BtradeCapital</strong><p>{showIosInstall?'Tap Share, then Add to Home Screen for fast, stable access.':'Install for fast, app-like access on this device.'}</p></div>
+		{installPrompt&&<button type="button" className="pwa-install-button" onClick={()=>void install()}>Install</button>}
+	</aside>;
 }

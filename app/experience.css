@@ -4610,6 +4610,13 @@ body:has(.dashboard-sidebar) .user-dashboard-footnote{color:#7c8780}
 .network-status>span{width:8px;height:8px;flex:none;border-radius:50%;background:var(--theme-positive)}
 .network-status.is-offline{border-color:color-mix(in srgb,var(--theme-warning) 42%,var(--theme-border))}
 .network-status.is-offline>span{background:var(--theme-warning)}
+.pwa-install-prompt{position:fixed;z-index:850;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;width:min(420px,calc(100vw - 32px));grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 42px 14px 14px;border:1px solid color-mix(in srgb,var(--theme-accent) 42%,var(--theme-border));border-radius:14px;background:var(--theme-surface-elevated);color:var(--theme-text);box-shadow:var(--theme-shadow)}
+.pwa-install-icon,.pwa-install-icon img{display:block;width:44px;height:44px;border-radius:10px}
+.pwa-install-prompt strong{display:block;font-size:14px}
+.pwa-install-prompt p{margin:3px 0 0;color:var(--theme-muted);font-size:12px;line-height:1.35}
+.pwa-install-close{position:absolute;top:7px;right:8px;width:28px;height:28px;border:0;background:transparent;color:var(--theme-muted);font-size:22px;line-height:1;cursor:pointer}
+.pwa-install-button{min-height:38px;padding:0 15px;border:1px solid var(--theme-accent);border-radius:9px;background:var(--theme-accent);color:#07110d;font-weight:750;cursor:pointer}
+@media(max-width:520px){.pwa-install-prompt{right:10px;bottom:calc(76px + env(safe-area-inset-bottom));width:calc(100vw - 20px);grid-template-columns:40px minmax(0,1fr)}.pwa-install-icon,.pwa-install-icon img{width:40px;height:40px}.pwa-install-button{grid-column:2}}
 @media(max-width:640px){
 	body:has(.mobile-settings-page){background:#f9fbfd;color:#0f3054}
 	body:has(.mobile-settings-page) main.mobile-settings-page{width:100%;max-width:560px;min-height:100vh;margin:0 auto;padding:82px 16px calc(112px + env(safe-area-inset-bottom));color:#0f3054}

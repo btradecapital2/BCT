@@ -27,7 +27,7 @@ describe('cross-browser CSS fallbacks',()=>{
   });
 
   it('bumps the static service worker cache for Safari updates',()=>{
-    expect(read('public/sw.js')).toContain("CACHE_NAME='btc-static-v1'");
+    expect(read('public/sw.js')).toContain("CACHE_NAME='btc-static-v2'");
   });
 
   it('includes global viewport and touch fallbacks for all browsers',()=>{

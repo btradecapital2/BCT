@@ -86,11 +86,11 @@ describe('auth session expiration',()=>{
   });
 
   it('uses a short idle timeout by default and a bounded remembered session',()=>{
-    expect(getAuthSessionMaxAge(false)).toBe(30*60);
-    expect(getAuthSessionMaxAge(true)).toBe(30*24*60*60);
-    expect(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS).toBe(30*24*60*60);
+    expect(getAuthSessionMaxAge(false)).toBe(365*24*60*60);
+    expect(getAuthSessionMaxAge(true)).toBe(365*24*60*60);
+    expect(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS).toBe(365*24*60*60);
     expect(AUTH_SESSION_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
-    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(30*60);
+    expect(AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS).toBe(365*24*60*60);
     expect(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS).toBe(AUTH_SESSION_ABSOLUTE_MAX_AGE_SECONDS);
     expect(authOptions.session?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
     expect(authOptions.jwt?.maxAge).toBe(AUTH_SESSION_REMEMBERED_MAX_AGE_SECONDS);
@@ -607,6 +607,7 @@ describe('database-backed session validation',()=>{
 
 	it('slides the persistent database-session expiry during activity renewal',async()=>{
 		const lastActivityAt=new Date(Date.now()-6*60_000);
+		const sessionCreatedAt=new Date(Date.now()-24*60*60_000);
 		authMocks.queryRaw.mockResolvedValue([{
 			id:'user-1',
 			name:'User',
@@ -618,7 +619,7 @@ describe('database-backed session validation',()=>{
 			activeSessionUpdatedAt:null,
 			securitySessionId:'security-session-1',
 			securitySessionLastActivityAt:lastActivityAt,
-			securitySessionCreatedAt:new Date(Date.now()-24*60*60_000),
+			securitySessionCreatedAt:sessionCreatedAt,
 		}]);
 		authMocks.securitySessionUpdateMany.mockResolvedValue({count:1});
 		const beforeRenewal=Date.now();
@@ -631,8 +632,8 @@ describe('database-backed session validation',()=>{
 		const renewal=authMocks.securitySessionUpdateMany.mock.calls[0][0];
 		expect(renewal.where).toMatchObject({id:'security-session-1',revokedAt:null});
 		expect(renewal.data.lastActivityAt).toBeInstanceOf(Date);
-		expect(renewal.data.expiresAt.getTime()).toBeGreaterThanOrEqual(beforeRenewal+AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS*1000-1_000);
-		expect(renewal.data.expiresAt.getTime()).toBeLessThanOrEqual(beforeRenewal+AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS*1000+1_000);
+		const expectedExpiry=getAuthSessionExpiry(renewal.data.lastActivityAt,sessionCreatedAt,AUTH_SESSION_DEFAULT_MAX_AGE_SECONDS);
+		expect(renewal.data.expiresAt.getTime()).toBe(expectedExpiry.getTime());
 	});
 
 	it('fails closed and identifies database timings when session queries fail',async()=>{

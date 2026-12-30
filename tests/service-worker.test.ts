@@ -145,7 +145,7 @@ describe('BtradeCapital browser push service worker',()=>{
 		let installation:Promise<unknown>|undefined;
 		listeners.get('install')!({waitUntil:(value:unknown)=>{installation=value as Promise<unknown>}});
 		await installation;
-		expect(cache.addAll).toHaveBeenCalledWith(['/offline.html','/manifest.webmanifest','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png']);
+		expect(cache.addAll).toHaveBeenCalledWith(['/offline.html','/manifest.webmanifest','/btradecapital-logo.png','/icons/icon-192.png','/icons/icon-512.png','/icons/icon-maskable-512.png','/icons/apple-touch-icon.png']);
 
 		let cachedResponse:unknown;
 		listeners.get('fetch')!({request:{method:'GET',mode:'same-origin',url:'https://aurevia.test/_next/static/chunks/app.js'},waitUntil:vi.fn(),respondWith:(value:unknown)=>{cachedResponse=value}});
@@ -196,8 +196,9 @@ describe('BtradeCapital browser push service worker',()=>{
 		let activation:Promise<unknown>|undefined;
 		listeners.get('activate')!({waitUntil:(value:unknown)=>{activation=value as Promise<unknown>}});
 		await activation;
-		expect(caches.delete).toHaveBeenCalledTimes(3);
+		expect(caches.delete).toHaveBeenCalledTimes(4);
 		expect(caches.delete).toHaveBeenCalledWith('btc-static-v0');
+		expect(caches.delete).toHaveBeenCalledWith('btc-static-v1');
 		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v3');
 		expect(caches.delete).toHaveBeenCalledWith('aurevia-static-v4');
 		expect(self.clients.claim).toHaveBeenCalledOnce();

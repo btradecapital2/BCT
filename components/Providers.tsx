@@ -24,7 +24,7 @@ export default function Providers({children,initialLocale,initialTheme,initialUs
     defaultOptions:{queries:{retry:false,staleTime:5_000,gcTime:5*60_000,refetchOnWindowFocus:true,refetchOnReconnect:true}},
   }));
 
-  return <SessionProvider session={initialSession}>
+  return <SessionProvider session={initialSession} refetchOnWindowFocus={false} refetchInterval={0}>
     <WorkspaceContinuity/>
     <NetworkStatus/>
     <QueryClientProvider client={queryClient}>

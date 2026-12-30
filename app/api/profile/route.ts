@@ -11,19 +11,21 @@ import {isValidE164} from '@/lib/registration-validation';
 import {isTotpEncryptionAvailable} from '@/lib/security';
 
 const profileSelect={
-	id:true,aureviaExchangeId:true,email:true,name:true,phone:true,phoneVerified:true,country:true,preferredLanguage:true,avatarKey:true,twoFactorEnabled:true,totpSecretEncrypted:true,role:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,verifiedAt:true,profileDetailsLastEditedAt:true,depositEnabled:true,withdrawalEnabled:true,accountRestricted:true,restrictionReason:true,updatedAt:true,
+	id:true,aureviaExchangeId:true,email:true,name:true,username:true,bio:true,phone:true,phoneVerified:true,country:true,preferredLanguage:true,avatarKey:true,twoFactorEnabled:true,totpSecretEncrypted:true,role:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,verifiedAt:true,profileDetailsLastEditedAt:true,depositEnabled:true,withdrawalEnabled:true,accountRestricted:true,restrictionReason:true,updatedAt:true,
 	kycDocuments:{where:{kind:'IDENTITY_DOCUMENT',status:'APPROVED'},select:{id:true}},
 	kyc:{select:{address:true,addressLine1:true,addressLine2:true,city:true,stateProvince:true,postalCode:true,dob:true,submittedAt:true}},
 } satisfies Prisma.UserSelect;
 
 const coreProfileSelect={
-	id:true,aureviaExchangeId:true,email:true,name:true,phone:true,phoneVerified:true,country:true,avatarKey:true,twoFactorEnabled:true,totpSecretEncrypted:true,role:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,verifiedAt:true,profileDetailsLastEditedAt:true,depositEnabled:true,withdrawalEnabled:true,accountRestricted:true,restrictionReason:true,updatedAt:true,
+	id:true,aureviaExchangeId:true,email:true,name:true,username:true,bio:true,phone:true,phoneVerified:true,country:true,avatarKey:true,twoFactorEnabled:true,totpSecretEncrypted:true,role:true,status:true,accountMode:true,approvedTier:true,kycStatus:true,verifiedAt:true,profileDetailsLastEditedAt:true,depositEnabled:true,withdrawalEnabled:true,accountRestricted:true,restrictionReason:true,updatedAt:true,
 } satisfies Prisma.UserSelect;
 
 type ProfileRecord=Prisma.UserGetPayload<{select:typeof profileSelect}>;
 
 const schema=z.object({
 	name:z.string().trim().min(2,'Enter a full name.').max(120,'Full name must be 120 characters or fewer.').optional(),
+	username:z.string().trim().toLowerCase().regex(/^[a-z0-9][a-z0-9._-]{2,31}$/,'Use 3–32 letters, numbers, dots, underscores or hyphens.').nullable().optional(),
+	bio:z.string().trim().max(500,'Bio must be 500 characters or fewer.').nullable().optional(),
 	firstName:z.string().trim().max(60,'First name must be 60 characters or fewer.').optional(),
 	lastName:z.string().trim().max(60,'Last name must be 60 characters or fewer.').optional(),
 	phone:z.string().trim().max(40,'Phone number must be 40 characters or fewer.').refine(value=>!value||isValidE164(value),'Enter a valid phone number with its country code.').optional(),
@@ -31,6 +33,7 @@ const schema=z.object({
 	address:z.string().trim().max(500,'Address must be 500 characters or fewer.').optional(),
 	preferredLanguage:z.string().trim().max(40,'Preferred language must be 40 characters or fewer.').optional(),
 	timeZone:z.string().trim().max(80,'Time zone must be 80 characters or fewer.').optional(),
+	dateOfBirth:z.string().trim().refine(value=>!value||/^\\d{4}-\\d{2}-\\d{2}$/.test(value),'Use a valid date of birth.').nullable().optional(),
 }).refine(input=>input.name!==undefined||input.firstName!==undefined||input.lastName!==undefined,{message:'Enter your first name and last name.'});
 
 function nameParts(name:string|null){
@@ -108,7 +111,7 @@ export async function PATCH(request:Request){
 		if(!parsed.success)return NextResponse.json({error:parsed.error.issues[0]?.message||'Check the profile fields and try again.'},{status:400});
 		const input=parsed.data;
 		const updated=await db.$transaction(async tx=>{
-			const current=await tx.user.findUnique({where:{id:user.id},select:{name:true,phone:true,country:true,preferredLanguage:true,profileDetailsLastEditedAt:true,kyc:{select:{address:true}}}});
+			const current=await tx.user.findUnique({where:{id:user.id},select:{name:true,username:true,bio:true,phone:true,country:true,preferredLanguage:true,profileDetailsLastEditedAt:true,kyc:{select:{address:true,dob:true}}}});
 			if(!current)return null;
 			const existingName=nameParts(current.name);
 			const name=input.name!==undefined?input.name.replace(/\s+/g,' ').trim():[input.firstName??existingName.firstName,input.lastName??existingName.lastName].filter(Boolean).join(' ');
@@ -117,8 +120,12 @@ export async function PATCH(request:Request){
 			const country=input.country===undefined?current.country:input.country||null;
 			const address=input.address===undefined?current.kyc?.address??null:input.address||null;
 			const preferredLanguage=input.preferredLanguage===undefined?current.preferredLanguage:input.preferredLanguage||null;
+			const username=input.username===undefined?current.username:input.username||null;
+			const bio=input.bio===undefined?current.bio:input.bio||null;
+			const dateOfBirth=input.dateOfBirth===undefined?current.kyc?.dob??null:input.dateOfBirth?new Date(`${input.dateOfBirth}T00:00:00.000Z`):null;
+			if(dateOfBirth&&!Number.isFinite(dateOfBirth.getTime()))return {validationError:'Enter a valid date of birth.'} as const;
 			if(phone!==current.phone)return {validationError:'PHONE_VERIFICATION_REQUIRED'} as const;
-			const personalDataChanged=name!==current.name||phone!==current.phone||country!==current.country||address!==(current.kyc?.address??null);
+			const personalDataChanged=name!==current.name||phone!==current.phone||country!==current.country||address!==(current.kyc?.address??null)||dateOfBirth?.getTime()!==current.kyc?.dob?.getTime();
 			const preferenceChanged=preferredLanguage!==current.preferredLanguage;
 			const now=new Date();
 			if(isProfileLocked(current.profileDetailsLastEditedAt,now)&&personalDataChanged){
@@ -130,16 +137,22 @@ export async function PATCH(request:Request){
 					data:{
 						name,
 						country,
+						...(input.username!==undefined?{username}:{}),
+						...(input.bio!==undefined?{bio}:{}),
 						...(input.preferredLanguage!==undefined?{preferredLanguage:input.preferredLanguage||null}:{}),
 						...(getTierProfileRequirements({name,country,phone}).profileComplete?{profileDetailsLastEditedAt:now}:{}),
 					},
 				});
 				if(updatedUser.count!==1)return {validationError:'PROFILE_CONFLICT'} as const;
 				if(input.address!==undefined)await tx.kycProfile.upsert({where:{userId:user.id},update:{address},create:{userId:user.id,address}});
+				if(input.dateOfBirth!==undefined)await tx.kycProfile.upsert({where:{userId:user.id},update:{dob:dateOfBirth},create:{userId:user.id,dob:dateOfBirth}});
 				const changedFields=[
 					...(name!==current.name?['name']:[]),
 					...(country!==current.country?['country']:[]),
 					...(address!==(current.kyc?.address??null)?['address']:[]),
+					...(username!==current.username?['username']:[]),
+					...(bio!==current.bio?['bio']:[]),
+					...(dateOfBirth?.getTime()!==current.kyc?.dob?.getTime()?['dateOfBirth']:[]),
 					...(preferredLanguage!==current.preferredLanguage?['preferredLanguage']:[]),
 				];
 				await tx.auditLog.create({data:{

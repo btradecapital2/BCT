@@ -23,7 +23,7 @@ import AppearanceSettings from '@/components/AppearanceSettings';
 import {SUPPORT_CHAT_SHOW_EVENT} from '@/lib/support-chat-preferences';
 import {uploadProfilePhoto} from '@/lib/profile-photo-upload';
 
-type Profile={id:string;aureviaExchangeId:string|null;email:string;name:string|null;firstName:string;lastName:string;label:string;phone:string|null;phoneVerified:boolean;country:string|null;address:string|null;city:string|null;state:string|null;dateOfBirth:string|null;preferredLanguage:string|null;timeZone:string|null;hasAvatar:boolean;twoFactorEnabled:boolean;twoFactorAvailable:boolean;role:'USER'|'ADMIN';status:string;kycStatus:string;profileDetailsLastEditedAt:string|null;profileLocked:boolean;profileEditEligibleAt:string|null;profileRequirements:{nameComplete:boolean;countryComplete:boolean;phoneComplete:boolean;profileComplete:boolean}};
+type Profile={id:string;aureviaExchangeId:string|null;email:string;name:string|null;username:string|null;bio:string|null;firstName:string;lastName:string;label:string;phone:string|null;phoneVerified:boolean;country:string|null;address:string|null;city:string|null;state:string|null;dateOfBirth:string|null;preferredLanguage:string|null;timeZone:string|null;hasAvatar:boolean;twoFactorEnabled:boolean;twoFactorAvailable:boolean;role:'USER'|'ADMIN';status:string;kycStatus:string;profileDetailsLastEditedAt:string|null;profileLocked:boolean;profileEditEligibleAt:string|null;profileRequirements:{nameComplete:boolean;countryComplete:boolean;phoneComplete:boolean;profileComplete:boolean}};
 
 export default function Settings(){
 	const pathname=usePathname();
@@ -118,7 +118,7 @@ export default function Settings(){
 		if(!profile||saving)return;
 		setSaving(true);setMessage('');setError('');
 		try{
-			const response=await fetch('/api/profile',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({firstName:profile.firstName,lastName:profile.lastName,country:profile.country||'',address:profile.address||'',preferredLanguage:profile.preferredLanguage||'',timeZone:profile.timeZone||''})});
+			const response=await fetch('/api/profile',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({firstName:profile.firstName,lastName:profile.lastName,username:profile.username||null,bio:profile.bio||null,country:profile.country||'',address:profile.address||'',dateOfBirth:profile.dateOfBirth?profile.dateOfBirth.slice(0,10):null,preferredLanguage:profile.preferredLanguage||'',timeZone:profile.timeZone||''})});
 			const result=await response.json();
 			if(!response.ok)throw new Error(result.error||'Unable to save profile.');
 			setProfile(result);window.dispatchEvent(new Event('aurevia:tier-updated'));setMessage('Profile saved successfully.');
@@ -192,6 +192,8 @@ export default function Settings(){
 						<label className="account-label md:col-span-2">{translate('emailAddress')}<input className="input" type="email" autoComplete="email" value={profile.email} disabled/></label>
 						<label className="account-label">{translate('firstName')}<input id="profile-first-name" className="input" autoComplete="given-name" required maxLength={60} value={profile.firstName} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,firstName:event.target.value})}/></label>
 						<label className="account-label">{translate('lastName')}<input className="input" autoComplete="family-name" maxLength={60} value={profile.lastName} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,lastName:event.target.value})}/></label>
+						<label className="account-label">Username<input className="input" autoComplete="username" maxLength={32} value={profile.username||''} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,username:event.target.value.toLowerCase().replace(/[^a-z0-9._-]/g,'')})}/></label>
+						<label className="account-label">Date of birth<input className="input" type="date" value={profile.dateOfBirth?profile.dateOfBirth.slice(0,10):''} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,dateOfBirth:event.target.value})}/></label>
 						<label className="account-label">{translate('phone')}<input className="input" type="tel" autoComplete="tel" value={profile.phone||''} readOnly aria-describedby="settings-phone-verification-help"/></label>
 						<p id="settings-phone-verification-help" className="text-xs muted">Verify phone number changes below.</p>
 						<label className="account-label">{translate('country')}<input id="profile-country" className="input" autoComplete="country-name" required minLength={2} maxLength={80} value={profile.country||''} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,country:event.target.value})}/></label>
@@ -199,7 +201,7 @@ export default function Settings(){
 						<label className="account-label">Time zone<input className="input" autoComplete="off" maxLength={80} value={profile.timeZone||''} onChange={event=>setProfile({...profile,timeZone:event.target.value})}/></label>
 						<label className="account-label">City<input className="input" value={profile.city||''} readOnly/></label>
 						<label className="account-label">State / region<input className="input" value={profile.state||''} readOnly/></label>
-						<label className="account-label">Date of birth<input className="input" value={profile.dateOfBirth?new Date(profile.dateOfBirth).toLocaleDateString():''} readOnly/></label>
+						<label className="account-label md:col-span-2">Bio<textarea className="input min-h-24" maxLength={500} value={profile.bio||''} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,bio:event.target.value})}/></label>
 						<label className="account-label md:col-span-2">{translate('addressOptional')}<input className="input" autoComplete="street-address" maxLength={500} value={profile.address||''} disabled={profile.profileLocked} onChange={event=>setProfile({...profile,address:event.target.value})}/></label>
 						<div className="md:col-span-2"><button type="submit" className="btn bg-gold text-black" disabled={profile.profileLocked||saving||loading} aria-busy={saving}>{saving?translate('saving'):translate('saveProfile')}</button>{message&&<p className="mt-3 text-sm text-profit" role="status">{message}</p>}</div>
 					</form>}

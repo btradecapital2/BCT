@@ -447,6 +447,8 @@ model User {
   email                            String                            @unique
   passwordHash                     String
   name                             String?
+  username                         String?                           @unique
+  bio                              String?
   firstName                        String?
   middleName                       String?
   lastName                         String?
@@ -1735,36 +1737,36 @@ model BankAccount {
 }
 
 model BankBeneficiary {
-  id                 String                @id @default(cuid())
-  userId             String
-  user               User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
-  aureviaExchangeId  String                @db.VarChar(40)
-  nickname           String                @db.VarChar(80)
-  status             BankBeneficiaryStatus @default(ACTIVE)
-  createdAt          DateTime              @default(now())
-  updatedAt          DateTime              @updatedAt
+  id                String                @id @default(cuid())
+  userId            String
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  aureviaExchangeId String                @db.VarChar(40)
+  nickname          String                @db.VarChar(80)
+  status            BankBeneficiaryStatus @default(ACTIVE)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
 
   @@unique([userId, aureviaExchangeId])
   @@index([userId, status, createdAt])
 }
 
 model BankingReview {
-  id                    String              @id @default(cuid())
-  userId                String
-  user                  User                @relation(fields: [userId], references: [id], onDelete: Cascade)
-  reference             String              @unique @db.VarChar(120)
-  amount                Decimal             @db.Decimal(30, 10)
-  currency              String              @db.VarChar(8)
-  operationType         WalletOperationType
-  reason                String              @db.VarChar(300)
-  status                BankingReviewStatus @default(PENDING)
-  reviewedById          String?
-  reviewedBy            User?               @relation("BankingReviewReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  reviewedAt            DateTime?
-  reviewNote            String?             @db.VarChar(500)
-  ledgerTransactionId   String?
-  createdAt             DateTime            @default(now())
-  updatedAt             DateTime            @updatedAt
+  id                  String              @id @default(cuid())
+  userId              String
+  user                User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reference           String              @unique @db.VarChar(120)
+  amount              Decimal             @db.Decimal(30, 10)
+  currency            String              @db.VarChar(8)
+  operationType       WalletOperationType
+  reason              String              @db.VarChar(300)
+  status              BankingReviewStatus @default(PENDING)
+  reviewedById        String?
+  reviewedBy          User?               @relation("BankingReviewReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedAt          DateTime?
+  reviewNote          String?             @db.VarChar(500)
+  ledgerTransactionId String?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
 
   @@index([status, createdAt])
   @@index([userId, status, createdAt])

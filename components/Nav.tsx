@@ -133,14 +133,15 @@ export default function Nav(){
   try{
    let response:Response;
    try{
-    response=await fetch('/api/account/mode',{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({accountMode})});
+    response=await fetch('/api/account/mode',{method:'PATCH',cache:'no-store',headers:{'content-type':'application/json','cache-control':'no-cache'},body:JSON.stringify({accountMode})});
    }catch{
     setModeError('Unable to reach the account service. Please try again.');
     return;
    }
    const result=await response.json().catch(()=>null) as {error?:unknown;accountMode?:unknown}|null;
    if(!response.ok){
-    setModeError(typeof result?.error==='string'?result.error:`Mode update failed (HTTP ${response.status}).`);
+    const legacyKycGate=result?.error==='REAL mode requires an approved identity verification and no account restriction.';
+    setModeError(legacyKycGate?'The account mode could not be updated. Refresh and try again; if it persists, contact support.':typeof result?.error==='string'?result.error:`Mode update failed (HTTP ${response.status}).`);
     return;
    }
    if(result?.accountMode!==accountMode){

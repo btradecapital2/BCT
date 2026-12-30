@@ -14,7 +14,7 @@ async function updateAccountMode(userId:string,accountMode:AccountMode){
 			return await db.$transaction(async tx=>{
 				const current=await tx.user.findUniqueOrThrow({where:{id:userId},select:{accountMode:true,status:true,role:true,accountRestricted:true,kycStatus:true}});
 				if(current.status!=='ACTIVE'||current.role!=='USER')throw new Error('ACCOUNT_UNAVAILABLE');
-				if(accountMode===AccountMode.REAL&&(current.accountRestricted||current.kycStatus!== 'APPROVED'))throw new Error('REAL_ACCOUNT_NOT_ELIGIBLE');
+				if(accountMode===AccountMode.REAL&&current.accountRestricted)throw new Error('REAL_ACCOUNT_RESTRICTED');
 				const paperAccountInitialized=await initializePaperAccount(tx,userId,accountMode);
 				const changed=await tx.user.update({where:{id:userId},data:{accountMode},select:{accountMode:true,updatedAt:true}});
 				if(current.accountMode!==accountMode||paperAccountInitialized){
@@ -41,7 +41,7 @@ export async function PATCH(req:Request){
 		if(error instanceof Error&&error.message==='UNAUTHORIZED')return NextResponse.json({error:'Unauthorized'},{status:401});
 		if(error instanceof Error&&error.message==='FORBIDDEN')return NextResponse.json({error:'Forbidden'},{status:403});
 		if(error instanceof Error&&error.message==='ACCOUNT_UNAVAILABLE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
-		if(error instanceof Error&&error.message==='REAL_ACCOUNT_NOT_ELIGIBLE')return NextResponse.json({error:'REAL mode requires an approved identity verification and no account restriction.'},{status:403});
+		if(error instanceof Error&&error.message==='REAL_ACCOUNT_RESTRICTED')return NextResponse.json({error:'REAL mode is unavailable because this account is restricted.'},{status:403});
 		if(error&&typeof error==='object'&&'code'in error&&String(error.code)==='P2034')return NextResponse.json({error:'The account changed while switching modes. Retry the request.'},{status:409});
 		console.error('Account mode update failed.',error&&typeof error==='object'&&'code'in error?String(error.code):error instanceof Error?error.name:'UnknownError');
 		return NextResponse.json({error:'Unable to update account mode.'},{status:503});

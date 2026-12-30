@@ -40,8 +40,8 @@ describe('account mode changes',()=>{
 		}));
 	});
 
-	it('switches an eligible REAL account',async()=>{
-		mocks.findUniqueOrThrow.mockResolvedValue({accountMode:'DEMO',status:'ACTIVE',role:'USER',accountRestricted:false,kycStatus:'APPROVED'});
+	it('switches to REAL without requiring identity approval',async()=>{
+		mocks.findUniqueOrThrow.mockResolvedValue({accountMode:'DEMO',status:'ACTIVE',role:'USER',accountRestricted:false,kycStatus:'PENDING'});
 		const response=await PATCH(request('REAL'));
 		expect(response.status).toBe(200);
 		expect(await response.json()).toMatchObject({accountMode:'REAL'});
@@ -59,8 +59,8 @@ describe('account mode changes',()=>{
 		expect(mocks.userUpdate).toHaveBeenCalledWith(expect.objectContaining({data:{accountMode:'DEMO'}}));
 	});
 
-	it('rejects REAL switching without approval',async()=>{
-		mocks.findUniqueOrThrow.mockResolvedValue({accountMode:'DEMO',status:'ACTIVE',role:'USER',accountRestricted:false,kycStatus:'PENDING'});
+	it('rejects REAL switching for a restricted account',async()=>{
+		mocks.findUniqueOrThrow.mockResolvedValue({accountMode:'DEMO',status:'ACTIVE',role:'USER',accountRestricted:true,kycStatus:'APPROVED'});
 		const response=await PATCH(request('REAL'));
 		expect(response.status).toBe(403);
 		expect(mocks.userUpdate).not.toHaveBeenCalled();

@@ -227,7 +227,7 @@ export default function UserDashboardExperience(){
 		setError('');
 		setOverviewFresh(false);
 		try{
-			const response=await fetchWithTimeout('/api/dashboard/overview',{cache:'no-store',signal:controller.signal},10_000);
+			const response=await fetchWithTimeout('/api/dashboard/overview',{cache:'no-store',signal:controller.signal},30_000);
 			const result=await response.json();
 			if(!response.ok)throw new Error(result.error||'Unable to load your account overview.');
 			const nextOverview=result as Overview;

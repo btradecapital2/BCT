@@ -344,7 +344,6 @@ export default function UserDashboardExperience(){
 
 	return <><Nav/><DashboardSidebar name={overview?.profile.name||session?.user?.email||''} tier={accountTier||overview?.profile.tier||''}/><main className={`user-dashboard-page user-dashboard-layout-${dashboardLayout}`}>
 		{error&&overview&&<div className="user-dashboard-error" role="alert"><span>{error}</span><button type="button" onClick={()=>void load(true)}>Retry</button></div>}
-		{overview?.partialData&&<div className="user-dashboard-error" role="status"><span>Some account details could not be refreshed. Other dashboard information is still available.</span><button type="button" onClick={()=>void load(true)}>Retry</button></div>}
 		{overview&&<>
 			<header className="user-dashboard-welcome">
 				<div className="user-dashboard-welcome-copy"><ProfileAvatar className="user-dashboard-welcome-avatar" size={48} alt="Your profile picture"/><div><span className="user-dashboard-eyebrow">BtradeCapital · ACCOUNT OVERVIEW</span><h1>Welcome back, {firstName(overview.profile.name)}</h1><div className="user-dashboard-profile-line"><span>{overview.profile.name||'Your profile'}</span><AccountTierBadge tier={accountTier||overview.profile.tier}/></div></div></div>

@@ -79,8 +79,8 @@ export async function GET(){
 				orderBy:{createdAt:'desc'},
 				take:4,
 			}),[],partialData):Promise.resolve([]),
-			optionalDashboardData('recent activity',()=>getUserActivity(profile.id,mode,'all',8),{items:[],total:0,hasMore:false,cursor:null},partialData),
-			optionalDashboardData('market instruments',()=>db.instrument.findMany({where:{enabled:true},select:{id:true,symbol:true}}),[],partialData),
+			optionalDashboardData('recent activity',()=>getUserActivity(profile.id,mode,'all',8),{items:[],total:0,hasMore:false,cursor:null},{partial:false}),
+			optionalDashboardData('market instruments',()=>db.instrument.findMany({where:{enabled:true},select:{id:true,symbol:true}}),[],{partial:false}),
 		]);
 		const internalMarketInstruments=instruments.flatMap(instrument=>{
 			const asset=getMarketAssetForTradingSymbol(instrument.symbol);

@@ -184,7 +184,7 @@ describe('user dashboard overview access and mode separation',()=>{
 		expect(result.activeInvestments).toEqual([]);
 	});
 
-	it('keeps the overview available when supplementary activity data fails',async()=>{
+	it('does not mark the account overview partial when supplementary activity data fails',async()=>{
 		const errorLog=vi.spyOn(console,'error').mockImplementation(()=>undefined);
 		mocks.getActivity.mockRejectedValue(new Error('activity storage unavailable'));
 
@@ -192,14 +192,14 @@ describe('user dashboard overview access and mode separation',()=>{
 		const result=await response.json();
 
 		expect(response.status).toBe(200);
-		expect(result.partialData).toBe(true);
+		expect(result.partialData).toBe(false);
 		expect(result.recentActivity).toEqual([]);
 		expect(result.portfolioSummary.totalValue).toBe('40.5');
 		expect(errorLog).toHaveBeenCalledWith('[dashboard] recent activity query failed',{code:undefined,errorType:'Error'});
 		errorLog.mockRestore();
 	});
 
-	it('returns account data when supplementary activity exceeds its query budget',async()=>{
+	it('returns account data without partial status when supplementary activity exceeds its query budget',async()=>{
 		vi.useFakeTimers();
 		const errorLog=vi.spyOn(console,'error').mockImplementation(()=>undefined);
 		mocks.getActivity.mockReturnValue(new Promise(()=>{}));
@@ -211,7 +211,7 @@ describe('user dashboard overview access and mode separation',()=>{
 			const result=await response.json();
 
 			expect(response.status).toBe(200);
-			expect(result.partialData).toBe(true);
+			expect(result.partialData).toBe(false);
 			expect(result.recentActivity).toEqual([]);
 			expect(result.portfolioSummary.totalValue).toBe('40.5');
 			expect(errorLog).toHaveBeenCalledWith('[dashboard] recent activity query failed',{

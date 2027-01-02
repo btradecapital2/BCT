@@ -268,6 +268,16 @@ export default function UserDashboardExperience(){
 		};
 	},[accountMode,sessionStatus,sessionUserId,load]);
 	useEffect(()=>{
+		if(!loading||overview)return;
+		const watchdog=window.setTimeout(()=>{
+			overviewController.current?.abort();
+			overviewController.current=null;
+			setLoading(false);
+			setError('Dashboard data is taking longer than expected. Please retry.');
+		},35_000);
+		return()=>window.clearTimeout(watchdog);
+	},[loading,overview]);
+	useEffect(()=>{
 		const timer=window.setInterval(()=>void load(false),60_000);
 		return()=>window.clearInterval(timer);
 	},[load]);

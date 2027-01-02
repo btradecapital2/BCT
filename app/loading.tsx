@@ -15,8 +15,11 @@ export default function Loading(){
 	},[]);
 
 	if(timedOut)return <main className="aurevia-loading-timeout" role="alert">
-		<h1>This page is taking longer than expected.</h1>
-		<p>Your account and legal protections remain in place. Try loading the page again.</p>
+		<div className="aurevia-loading-timeout-mark" aria-hidden="true">B</div>
+		<div>
+			<h1>This page is taking longer than expected.</h1>
+			<p>Your account and legal protections remain in place. Try loading the page again.</p>
+		</div>
 		<button type="button" onClick={()=>router.refresh()}>Try again</button>
 	</main>;
 	return <AureviaLoading label="Loading BtradeCapital" detail="Opening your page"/>;

@@ -34,6 +34,11 @@ export default function AureviaLoading({
 			<p className="aurevia-loading-label">{label}</p>
 			{variant==='screen'&&<p className="aurevia-loading-detail">{detail}</p>}
 			{variant==='screen'&&<div className="aurevia-loading-track" aria-hidden="true"><span/></div>}
+			<div className="aurevia-loading-status" aria-hidden="true">
+				<span/>
+				<span/>
+				<span/>
+			</div>
 		</div>
 	</div>;
 }

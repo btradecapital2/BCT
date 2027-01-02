@@ -35,6 +35,7 @@ BEGIN
     IF EXISTS (
         SELECT expected_bucket.id
         FROM (VALUES
+            ('admin-avatars'),
             ('kyc-documents'),
             ('user-documents'),
             ('company-documents'),

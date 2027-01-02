@@ -190,6 +190,17 @@ describe('first-party KYC submission route',()=>{
 		expect(mocks.uploadPrivateObject).not.toHaveBeenCalled();
 	});
 
+	it('rejects Demo accounts before uploading identity evidence',async()=>{
+		mocks.userFindUnique.mockResolvedValue({id:'user-1',name:'Customer Example',country:'United States',phone:null,status:'ACTIVE',accountMode:'DEMO',approvedTier:1,kycStatus:'PENDING',kycDocuments:[],kyc:null});
+
+		const response=await POST(submissionRequest());
+
+		expect(response.status).toBe(403);
+		expect(await response.json()).toMatchObject({error:'Identity verification is available in Real mode only.'});
+		expect(mocks.uploadPrivateObject).not.toHaveBeenCalled();
+		expect(mocks.caseCreate).not.toHaveBeenCalled();
+	});
+
 	it('returns an actionable database-schema error without storing evidence',async()=>{
 		mocks.kycDocumentFindMany.mockRejectedValueOnce(Object.assign(new Error('private database details'),{code:'P2021'}));
 		const errorLog=vi.spyOn(console,'error').mockImplementation(()=>{});

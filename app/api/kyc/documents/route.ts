@@ -17,6 +17,7 @@ export async function GET(){
     const user=await requireUser();
     const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
     if(!activeUser||activeUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
+    if(activeUser.accountMode!=='REAL')return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
     const documents=await db.kycDocument.findMany({where:{userId:user.id},select:{id:true,kind:true,filename:true,mimeType:true,size:true,status:true,uploadedAt:true,reviewedAt:true,reviewNote:true},orderBy:{uploadedAt:'desc'}});
     return NextResponse.json(documents,{headers:{'Cache-Control':'private, no-store'}});
   }catch(error){
@@ -33,6 +34,7 @@ export async function POST(request:Request){
   ownerId=user.id;
   const activeUser=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
   if(!activeUser||activeUser.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
+  if(activeUser.accountMode!=='REAL')return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
   rateLimit(`kyc-document-upload:${user.id}`,5,60*60_000);
   if(await db.kycDocument.count({where:{userId:user.id}})>=10)throw new Error('DOCUMENT_LIMIT_REACHED');
   const contentLength=Number(request.headers.get('content-length')||0);
@@ -66,6 +68,7 @@ export async function POST(request:Request){
  }catch(error){
     if(storageUploaded&&storageKey&&ownerId)await deletePrivateObject('kyc',ownerId,storageKey);
   if(error instanceof Error&&error.message==='UNAUTHORIZED')return NextResponse.json({error:'Unauthorized'},{status:401});
+  if(error instanceof Error&&error.message==='FORBIDDEN')return NextResponse.json({error:'Forbidden'},{status:403});
   if(error instanceof Error&&error.message==='ACCOUNT_UNAVAILABLE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
   if(error instanceof Error&&error.message==='REAL_MODE_REQUIRED')return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
   if(error instanceof PrivateStorageError)return NextResponse.json({error:error.message},{status:error.status});

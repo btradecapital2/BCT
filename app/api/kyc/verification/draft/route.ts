@@ -13,8 +13,9 @@ const draftSchema=z.object({
 });
 
 async function assertEligibleKycUser(userId:string){
-	const user=await db.user.findUnique({where:{id:userId},select:{status:true}});
+	const user=await db.user.findUnique({where:{id:userId},select:{status:true,accountMode:true}});
 	if(!user||user.status!=='ACTIVE')throw new Error('KYC_ACCOUNT_UNAVAILABLE');
+	if(user.accountMode!=='REAL')throw new Error('KYC_REAL_MODE_REQUIRED');
 }
 
 export async function GET(){

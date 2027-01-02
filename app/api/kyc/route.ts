@@ -7,6 +7,7 @@ export async function GET(){
 		const user=await requireUser();
 		const active=await db.user.findUnique({where:{id:user.id},select:{accountMode:true,status:true}});
 		if(!active||active.status!=='ACTIVE')return NextResponse.json({error:'This account is unavailable.'},{status:403});
+		if(active.accountMode!=='REAL')return NextResponse.json({error:'Identity verification is available in Real mode only.'},{status:403});
 		const [profile,verification]=await Promise.all([
 			db.kycProfile.findUnique({where:{userId:user.id}}),
 			db.kycVerification.findFirst({where:{userId:user.id},orderBy:{createdAt:'desc'},select:{id:true,status:true,submittedAt:true,reviewedAt:true,decisionReason:true}}),
